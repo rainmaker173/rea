@@ -10,10 +10,10 @@ import {
 } from "../webBundleAnalysis.js";
 import { recordedBrowserOriginSchema } from "../browserObservation.js";
 import { selectByteBoundedViewRows } from "./byteBoundedViewRows.js";
-import { filterSet } from "./selectViewRows.js";
+import { filterSet, pickSourceOrderedFields } from "./selectViewRows.js";
 import type { AnalysisViewParent } from "./analysisViewParent.js";
 import {
-  assertOwnedView,
+  ownedView,
   type AdmittedView,
   type SummaryAnalysisView,
 } from "./analysisViewShape.js";
@@ -111,18 +111,6 @@ export const webBundleViewItemsSchema = z.union([
 
 const readReport = createAnalysisViewResultReader(webBundleAnalysisSchema);
 
-const choose = <T extends object>(
-  row: T,
-  fields: ReadonlySet<string> | undefined,
-): Partial<T> => {
-  if (fields === undefined) return { ...row };
-  const out: Partial<T> = {};
-  for (const key of Object.keys(row) as (keyof T)[]) {
-    if (fields.has(String(key))) out[key] = row[key];
-  }
-  return out;
-};
-
 /**
  * Call sites each source unknown repeats on every summary and page. The
  * shared fields are copied into every view before the page budget applies,
@@ -154,14 +142,13 @@ const viewSourceUnknowns = (
 /** Historical projection of completed analyze_web_bundle Evidence. */
 export const projectWebBundleView = (
   parent: AnalysisViewParent,
-  selected: AdmittedView,
+  admitted: AdmittedView,
 ) => {
-  if (selected.kind !== "web-bundle" && selected.kind !== "summary")
-    return invalidAnalysisView("Select a web-bundle or summary view.", "kind");
-
-  assertOwnedView<
+  const selected = ownedView<
     SummaryAnalysisView | z.output<typeof webBundleViewRequestSchema>
-  >(selected, "summary", "web-bundle");
+  >(admitted, "summary", "web-bundle");
+  if (selected === undefined)
+    return invalidAnalysisView("Select a web-bundle or summary view.", "kind");
   if (parent.operation !== "analyze_web_bundle")
     return err(
       analysisViewInputError([
@@ -270,6 +257,7 @@ export const projectWebBundleView = (
     rows: readonly T[],
     matches: ((row: T, source_index: number) => boolean) | undefined,
     project: (row: T, source_index: number) => Item,
+    candidateIndices: ReadonlySet<number> | undefined,
   ) => {
     const baseEnvelope = {
       ...shared,
@@ -285,7 +273,7 @@ export const projectWebBundleView = (
     const selectedRows = selectByteBoundedViewRows(
       rows,
       view,
-      { matches, project },
+      { matches, project, candidateIndices },
       {
         parentEvidenceId: parent.evidenceId,
         envelope: baseEnvelope as unknown as JsonValue,
@@ -313,15 +301,14 @@ export const projectWebBundleView = (
     const scriptKeys = filterSet(view.script_keys);
     const mechanisms = filterSet(view.mechanisms);
 
-    const filters = [indices, values, scriptKeys, mechanisms];
+    const filters = [values, scriptKeys, mechanisms];
     return deliverRows(
-      filters.some((filter) => filter?.size === 0)
+      indices?.size === 0 || filters.some((filter) => filter?.size === 0)
         ? []
         : report.observations.endpoints,
       filters.every((filter) => filter === undefined)
         ? undefined
-        : (row, index) =>
-            (indices === undefined || indices.has(index)) &&
+        : (row) =>
             (values === undefined || values.has(row.value)) &&
             (scriptKeys === undefined ||
               (row.script_keys !== undefined
@@ -330,8 +317,9 @@ export const projectWebBundleView = (
             (mechanisms === undefined || mechanisms.has(row.mechanism)),
       (row, source_index) => ({
         source_index,
-        ...choose(row, fields),
+        ...pickSourceOrderedFields(row, fields),
       }),
+      indices,
     );
   }
 
@@ -340,20 +328,22 @@ export const projectWebBundleView = (
   const values = filterSet(view.values);
   const scriptKeys = filterSet(view.script_keys);
 
-  const filters = [indices, kinds, values, scriptKeys];
+  const filters = [kinds, values, scriptKeys];
   return deliverRows(
-    filters.some((filter) => filter?.size === 0) ? [] : report.inferences,
+    indices?.size === 0 || filters.some((filter) => filter?.size === 0)
+      ? []
+      : report.inferences,
     filters.every((filter) => filter === undefined)
       ? undefined
-      : (row, index) =>
-          (indices === undefined || indices.has(index)) &&
+      : (row) =>
           (kinds === undefined || kinds.has(row.kind)) &&
           (values === undefined || values.has(row.value)) &&
           (scriptKeys === undefined ||
             row.basis.some((basis) => scriptKeys.has(basis.script_key))),
     (row, source_index) => ({
       source_index,
-      ...choose(row, fields),
+      ...pickSourceOrderedFields(row, fields),
     }),
+    indices,
   );
 };
