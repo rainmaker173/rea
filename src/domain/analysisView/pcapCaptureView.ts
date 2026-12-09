@@ -1,6 +1,8 @@
+import { completeSummaryView } from "./analysisViewBase.js";
 import { viewParentIdentity } from "./viewParentIdentity.js";
 import { analysisViewPageFields, facetPage } from "./analysisViewPageFields.js";
-import { appendToMapList } from "../appendToMapList.js";
+import { groupByNonNullKey } from "../appendToMapList.js";
+import { sameOrderedStrings } from "../canonicalOrdering.js";
 import {
   invalidAnalysisViewSubject,
   invalidAnalysisView,
@@ -17,7 +19,6 @@ import {
   type AdmittedView,
   type SummaryAnalysisView,
 } from "./analysisViewShape.js";
-import { completeWithinViewCoverage } from "./analysisViewCoverage.js";
 import { createByteBoundedFacetSelector } from "./byteBoundedViewRows.js";
 import { analysisTextPage } from "./analysisViewText.js";
 import { evidenceFileTarget } from "../evidence.js";
@@ -158,18 +159,10 @@ const equalLabelsHex = (
   right: readonly string[] | null,
 ): boolean =>
   left === right ||
-  (left !== null &&
-    right !== null &&
-    left.length === right.length &&
-    left.every((label, index) => label === right[index]));
+  (left !== null && right !== null && sameOrderedStrings(left, right));
 
-const indexedDnsQueries = cachedImmutableJsonIndex(
-  (capture: Capture): ReadonlyMap<string, readonly DnsQuery[]> => {
-    const grouped = new Map<string, DnsQuery[]>();
-    for (const entry of capture.dns_queries)
-      appendToMapList(grouped, entry.query, entry);
-    return grouped;
-  },
+const indexedDnsQueries = cachedImmutableJsonIndex((capture: Capture) =>
+  groupByNonNullKey(capture.dns_queries, (entry) => entry.query),
 );
 
 const matchesDnsAddressQuery = (
@@ -268,13 +261,7 @@ export const projectPcapCaptureView = (
     ],
   };
   if (view.kind === "summary")
-    return ok({
-      kind: "summary" as const,
-      view,
-      ...shared,
-      summary: summarize(capture),
-      coverage: completeWithinViewCoverage(1),
-    });
+    return completeSummaryView(shared, view, summarize(capture));
   if (view.facet === "diagnostics") {
     const value =
       view.stream === "tshark"
