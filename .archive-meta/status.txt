@@ -1,0 +1,4 @@
+Upstream: https://github.com/morluto/rea.git
+Default ref: refs/heads/main
+Default commit: 1128ee030db59aa3022424737b4dcda753aaa276
+Archive release: archive-7dd95ddc6f10570b6a03cea9a63bd6de78f14eefa61d4d43bb9b151c0d0927f0
