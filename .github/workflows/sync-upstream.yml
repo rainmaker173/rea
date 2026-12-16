@@ -1,129 +1,454 @@
-# Token-free archival synchronization of morluto/rea.
-# Only upstream source content is refreshed on main. The 34+ inherited
-# .github/workflows files are intentionally left unchanged and disabled.
-# The Git bundle attached to each snapshot release contains the full Git
-# history and refs fetched from upstream, including original workflow files.
-# No PAT, no force push, and no upstream programs are executed.
+# Independent, token-free source and distribution backup. No upstream code is executed.
 name: Sync REA upstream
-
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/sync-upstream.yml'] # Test on workflow revisions
+    paths: ['.github/workflows/sync-upstream.yml']
   schedule:
-    - cron: "17 3 * * *" # UTC = 11:17 AM Asia/Manila
+    - cron: "47 3 * * *"
   workflow_dispatch:
-
 permissions:
-  actions: write
   contents: write
-
+  actions: write
 concurrency:
   group: rea-upstream-sync
   cancel-in-progress: false
-
 jobs:
-  sync:
+  archive:
     if: github.repository == 'rainmaker173/rea'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 8
     steps:
-      - name: Disable inherited upstream workflows
+      - name: Keep inherited upstream workflows disabled
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows?per_page=100" \
-            --jq '.workflows[] | select(.state == "active" and .path != ".github/workflows/sync-upstream.yml") | [.id, .path] | @tsv' \
-            > "${RUNNER_TEMP}/inherited-workflows.tsv"
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/workflows?per_page=100"             --jq '.workflows[] | select(.state == "active" and .path != ".github/workflows/sync-upstream.yml") | [.id, .path] | @tsv'             > "${RUNNER_TEMP}/inherited-workflows.tsv"
           while IFS=$'\t' read -r workflow_id workflow_path; do
             [[ -z "${workflow_id}" ]] && continue
-            echo "Disabling inherited workflow: ${workflow_path}"
             gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow_id}/disable"
           done < "${RUNNER_TEMP}/inherited-workflows.tsv"
-
-      - name: Checkout fork without running upstream code
-        uses: actions/checkout@v6
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: true
-          submodules: false
-          lfs: false
-
-      - name: Fetch upstream refs and safely refresh source files
-        id: snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add upstream https://github.com/morluto/rea.git
-          git fetch --prune upstream \
-            '+refs/heads/*:refs/remotes/upstream/*' \
-            '+refs/tags/*:refs/tags/*'
-
-          upstream_sha="$(git rev-parse refs/remotes/upstream/main)"
-          if [[ -f .archive-meta/rea-upstream-main.sha ]]; then
-            base_sha="$(cat .archive-meta/rea-upstream-main.sha)"
-          else
-            base_sha="$(git merge-base HEAD "${upstream_sha}")"
-          fi
-          git cat-file -e "${base_sha}^{commit}"
-
-          if ! git merge-base --is-ancestor "${base_sha}" "${upstream_sha}"; then
-            echo "::error::Upstream history appears to have been rewritten; manual review required."
-            exit 1
-          fi
-
-          # Never replace user modifications outside the archived workflow area.
-          if ! git diff --quiet "${base_sha}" HEAD -- . \
-            ':(exclude).github/workflows' ':(exclude).archive-meta'; then
-            echo "::error::Fork source differs from its last recorded upstream version; manual review required."
-            exit 1
-          fi
-
-          # Copy upstream source and deletions without adding executable workflows.
-          # The original workflow files remain available in the full Git bundle.
-          git restore --source="${upstream_sha}" --staged --worktree -- . \
-            ':(exclude).github/workflows' ':(exclude).archive-meta'
-
-          mkdir -p .archive-meta
-          printf '%s\n' "${upstream_sha}" > .archive-meta/rea-upstream-main.sha
-          git add .archive-meta/rea-upstream-main.sha
-
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(archive): snapshot upstream source ${upstream_sha:0:12}"
-          else
-            echo "Source already reflects upstream SHA ${upstream_sha}."
-          fi
-
-          # Never force push. Rejection or conflicts fail safely.
-          git push origin HEAD:main
-          echo "upstream_sha=${upstream_sha}" >> "${GITHUB_OUTPUT}"
-          echo "release_tag=rea-upstream-${upstream_sha:0:12}" >> "${GITHUB_OUTPUT}"
-
-      - name: Save complete Git history as a release asset
+      - name: Archive Git branches and tags and refresh safe source snapshot
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          UPSTREAM_SHA: ${{ steps.snapshot.outputs.upstream_sha }}
-          RELEASE_TAG: ${{ steps.snapshot.outputs.release_tag }}
+          UPSTREAM_URL: https://github.com/morluto/rea.git
+          DESTINATION_URL: https://github.com/rainmaker173/rea.git
         run: |
           set -euo pipefail
-          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            echo "Archival release ${RELEASE_TAG} already exists."
+          export GIT_TERMINAL_PROMPT=0
+          export LC_ALL=C
+          work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/upstream-archive.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          mirror="$work/upstream.git"
+          restored="$work/restored.git"
+          dest="$work/destination.git"
+          assets="$work/assets"
+          mkdir "$assets"
+          
+          manifest() {
+            printf 'HEAD\t%s\n' "$default_ref"
+            git -C "$1" for-each-ref --format='%(objectname)%09%(refname)' refs/heads refs/tags | sort
+          }
+          
+          # Fetch only public upstream branch/tag refs; never check out or run its code.
+          head_info="$(git -c credential.helper= ls-remote --symref "$UPSTREAM_URL" HEAD)"
+          default_ref="$(printf '%s\n' "$head_info" | awk '$1=="ref:" && $3=="HEAD" {print $2}')"
+          [[ "$default_ref" == refs/heads/* ]] && git check-ref-format "$default_ref"
+          git init --bare "$mirror"
+          git -C "$mirror" -c credential.helper= fetch --no-tags "$UPSTREAM_URL" \
+            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          git -C "$mirror" symbolic-ref HEAD "$default_ref"
+          upstream_sha="$(git -C "$mirror" rev-parse --verify "$default_ref^{commit}")"
+          manifest "$mirror" > "$assets/refs.tsv"
+          fingerprint="$(sha256sum "$assets/refs.tsv" | cut -d' ' -f1)"
+          tag="archive-$fingerprint"
+          
+          # GITHUB_TOKEN is scoped to this repository. No personal access token required.
+          gh auth setup-git
+          git init --bare "$dest"
+          git -C "$dest" remote add origin "$DESTINATION_URL"
+          git -C "$dest" fetch --no-tags origin refs/heads/main
+          head="$(git -C "$dest" rev-parse FETCH_HEAD)"
+          
+          # A release is keyed by the entire branches/tags manifest, not just upstream main.
+          # Never delete or overwrite an existing release or asset.
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > "$work/release.json" 2>/dev/null; then
+            jq -e '(.isDraft == false) and ([.assets[] | select(.size > 0) | .name] | sort == ["SHA256SUMS","refs.tsv","upstream.bundle"])' "$work/release.json" >/dev/null
+            echo "Already archived: $tag"
+          else
+            git -C "$mirror" bundle create "$assets/upstream.bundle" --all
+            git -C "$mirror" bundle verify "$assets/upstream.bundle"
+            git clone --mirror "$assets/upstream.bundle" "$restored"
+            git -C "$restored" fsck --full --no-reflogs
+            manifest "$restored" > "$work/restored-refs.tsv"
+            cmp "$assets/refs.tsv" "$work/restored-refs.tsv"
+            (cd "$assets" && sha256sum upstream.bundle refs.tsv > SHA256SUMS && sha256sum -c SHA256SUMS)
+            gh release create "$tag" "$assets/upstream.bundle" "$assets/refs.tsv" "$assets/SHA256SUMS" \
+              --repo "$GITHUB_REPOSITORY" --target main --draft \
+              --title "Upstream archive ${fingerprint:0:12}" \
+              --notes "Upstream: $UPSTREAM_URL. Default ref: $default_ref. Default commit: $upstream_sha. Verified Git bundle contains fetched branches and tags. LFS objects, submodule repositories, release assets, issues and PR discussions are not included."
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > "$work/release.json"
+            jq -e '(.isDraft == true) and ([.assets[] | select(.size > 0) | .name] | sort == ["SHA256SUMS","refs.tsv","upstream.bundle"])' "$work/release.json" >/dev/null
+            for name in upstream.bundle refs.tsv SHA256SUMS; do
+              remote_size="$(jq -er --arg n "$name" '.assets[] | select(.name == $n) | .size' "$work/release.json")"
+              [[ "$remote_size" == "$(stat -c%s "$assets/$name")" ]]
+            done
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > "$work/release.json"
+            jq -e '(.isDraft == false) and ([.assets[] | select(.size > 0) | .name] | sort == ["SHA256SUMS","refs.tsv","upstream.bundle"])' "$work/release.json" >/dev/null
+          fi
+          
+          # Refresh browsable main WITHOUT checking out or executing upstream source.
+          # Reserve .github and .archive-meta for local control. They remain intact upstream in the bundle.
+          git -C "$dest" fetch --no-tags "$mirror" "$default_ref"
+          [[ "$(git -C "$dest" rev-parse FETCH_HEAD)" == "$upstream_sha" ]]
+          export GIT_INDEX_FILE="$work/index"
+          mkdir "$work/empty-worktree"
+          export GIT_WORK_TREE="$work/empty-worktree"
+          strip_control() {
+            git -C "$dest" ls-files -z -- .github .archive-meta |
+              git -C "$dest" update-index --force-remove -z --stdin
+          }
+          git -C "$dest" read-tree "$head"
+          strip_control
+          current_source_tree="$(git -C "$dest" write-tree)"
+          if prior_tree="$(git -C "$dest" show "$head:.archive-meta/source-tree" 2>/dev/null)"; then
+            if [[ "$current_source_tree" != "$prior_tree" ]]; then
+              echo "::error::Destination source was edited locally; archive saved, source refresh skipped for manual review."
+              exit 1
+            fi
+          elif [[ "$GITHUB_REPOSITORY" == 'rainmaker173/rea' ]] && legacy_sha="$(git -C "$dest" show "$head:.archive-meta/rea-upstream-main.sha" 2>/dev/null)"; then
+            # Migration from REA's original upstream-SHA checkpoint.
+            [[ "$legacy_sha" =~ ^[0-9a-f]{40}$ ]]
+            git -C "$dest" cat-file -e "$legacy_sha^{commit}"
+            git -C "$dest" read-tree "$legacy_sha"
+            strip_control
+            legacy_tree="$(git -C "$dest" write-tree)"
+            if [[ "$legacy_tree" != "$current_source_tree" ]]; then
+              echo "::error::REA's legacy baseline differs from local source; archive saved, no source files replaced."
+              exit 1
+            fi
+          else
+            empty_tree="$(git -C "$dest" hash-object -t tree /dev/null)"
+            if [[ "$current_source_tree" != "$empty_tree" ]]; then
+              echo "::error::Unmanaged destination files detected; archive saved, source refresh skipped."
+              exit 1
+            fi
+          fi
+          git -C "$dest" read-tree "$upstream_sha"
+          strip_control
+          source_tree="$(git -C "$dest" write-tree)"
+          git -C "$dest" ls-tree -r -z "$head" -- .github .archive-meta |
+            git -C "$dest" update-index -z --index-info
+          put_file() {
+            local path="$1" blob
+            blob="$(git -C "$dest" hash-object -w --stdin)"
+            git -C "$dest" update-index --add --cacheinfo "100644,$blob,$path"
+          }
+          printf '%s\n' "$source_tree" | put_file .archive-meta/source-tree
+          printf '%s\n' "$upstream_sha" | put_file .archive-meta/rea-upstream-main.sha
+          cat "$assets/refs.tsv" | put_file .archive-meta/refs.tsv
+          printf 'Upstream: %s\nDefault ref: %s\nDefault commit: %s\nArchive release: %s\n' \
+            "$UPSTREAM_URL" "$default_ref" "$upstream_sha" "$tag" | put_file .archive-meta/status.txt
+          cat <<'README' | put_file .archive-meta/README.md
+          # Upstream backup
+          This private repository maintains a browsable source snapshot on main. The .github and .archive-meta directories are reserved for local archival controls.
+          Full upstream Git branch/tag history, including the original workflows, is in each verified Releases bundle. No upstream code is run.
+          To restore a downloaded bundle: run `git clone --mirror upstream.bundle restored.git`. Compare refs with refs.tsv and verify checksums using SHA256SUMS.
+          No LFS objects, external submodule repositories, upstream release assets, issues or PR discussions are included.
+          README
+          tree="$(git -C "$dest" write-tree)"
+          if [[ "$tree" == "$(git -C "$dest" rev-parse "$head^{tree}")" ]]; then
+            echo "Source snapshot already current."
             exit 0
           fi
-
-          archive="${RUNNER_TEMP}/rea-upstream-${UPSTREAM_SHA:0:12}.bundle"
-          git bundle create "${archive}" --all
-          git bundle verify "${archive}" > "${RUNNER_TEMP}/bundle-verify.log" 2>&1
-          echo "Bundle size: $(du -h "${archive}" | cut -f1)"
-          gh release create "${RELEASE_TAG}" "${archive}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --target main \
-            --title "REA upstream Git archive ${UPSTREAM_SHA:0:12}" \
-            --notes "Git bundle of all refs fetched from upstream and fork, including the original upstream GitHub workflow history. Upstream main: ${UPSTREAM_SHA}. External submodule contents and GitHub issues/PRs are not included."
-          echo "Archived upstream history in release ${RELEASE_TAG}."
+          git -C "$dest" config user.name "github-actions[bot]"
+          git -C "$dest" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit="$(printf 'chore(archive): snapshot upstream refs %s\n' "${fingerprint:0:12}" | git -C "$dest" commit-tree "$tree" -p "$head")"
+          git -C "$dest" push origin "$commit:refs/heads/main"
+          echo "Verified archive and browsable source updated: $tag"
+      - name: Archive distributions (latest three at setup, then all future releases)
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_REPO: morluto/rea
+          DISTRIBUTION_START_AT: "2026-12-16T03:34:32Z"
+        run: |
+          python3 - <<'PYTHON'
+          """Archive published release assets without executing, extracting, or replacing them."""
+          import datetime as dt
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import re
+          import subprocess
+          import tempfile
+          import time
+          import urllib.parse
+          import urllib.request
+          
+          SOURCE = os.environ["UPSTREAM_REPO"]
+          DEST = os.environ["GITHUB_REPOSITORY"]
+          TOKEN = os.environ["GH_TOKEN"]
+          START = os.environ["DISTRIBUTION_START_AT"]
+          START_AT = dt.datetime.fromisoformat(START.replace("Z", "+00:00"))
+          MAX_BYTES = 1024**3
+          MAX_ASSETS = 24
+          MAX_FILE = 2 * 1024**3 - 1
+          DEADLINE = time.monotonic() + 300
+          REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+          assert REPO_RE.fullmatch(SOURCE) and REPO_RE.fullmatch(DEST)
+          HEX = re.compile(r"sha256:([0-9a-f]{64})$")
+          
+          def digest_of(data):
+              return hashlib.sha256(data).hexdigest()
+          
+          def valid_digest(value):
+              m = HEX.fullmatch(value or "")
+              return m.group(1) if m else None
+          
+          def canonical(obj):
+              return (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+          
+          def api(path, *, authenticated=False, method="GET", payload=None):
+              url = "https://api.github.com/" + path
+              heads = {"Accept": "application/vnd.github+json", "User-Agent": "private-release-archive",
+                       "X-GitHub-Api-Version": "2022-11-28"}
+              if authenticated:
+                  heads["Authorization"] = "Bearer " + TOKEN
+              data = None
+              if payload is not None:
+                  data = json.dumps(payload).encode()
+                  heads["Content-Type"] = "application/json"
+              with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=heads, method=method),
+                                          timeout=25) as res:
+                  return json.load(res)
+          
+          def pages(path, authenticated=False):
+              result = []
+              for page in range(1, 101):
+                  rows = api(f"{path}?per_page=100&page={page}", authenticated=authenticated)
+                  if not isinstance(rows, list):
+                      raise RuntimeError("Expected paginated list")
+                  result.extend(rows)
+                  if len(rows) < 100:
+                      return result
+              raise RuntimeError("Pagination exceeded safety limit")
+          
+          def published_at(r):
+              return dt.datetime.fromisoformat(r["published_at"].replace("Z", "+00:00"))
+          
+          def select_releases(releases):
+              published = [r for r in releases if not r.get("draft") and r.get("published_at")]
+              published.sort(key=lambda r: (published_at(r), r["id"]), reverse=True)
+              initial = [r for r in published if published_at(r) <= START_AT][:3]
+              future = [r for r in published if published_at(r) > START_AT]
+              selected = future + initial
+              print(f"Visible releases: {len(published)}; selected: {len(selected)} (initial {len(initial)}, future {len(future)})", flush=True)
+              return selected
+          
+          def asset_names(assets):
+              used = {"archive-metadata.json", "archive-sha256.txt"}
+              out = []
+              for a in sorted(assets, key=lambda x: x["id"]):
+                  if a.get("state") != "uploaded":
+                      continue
+                  name = a["name"]
+                  # Keep valid original names. Record the original even if normalization is needed.
+                  safe = re.sub(r"[^A-Za-z0-9._-]", "_", name).strip(".")[:180]
+                  if not safe or safe != name or safe.casefold() in {n.casefold() for n in used}:
+                      safe = f"asset-{a['id']}-{safe or 'file'}"
+                  if safe.casefold() in {n.casefold() for n in used}:
+                      raise RuntimeError("Conflicting release asset names")
+                  used.add(safe)
+                  size = int(a["size"])
+                  if size < 0 or size > MAX_FILE:
+                      raise RuntimeError(f"Asset {a['id']} exceeds the GitHub per-file release limit")
+                  url = a["browser_download_url"]
+                  u = urllib.parse.urlsplit(url)
+                  if (u.scheme != "https" or u.netloc != "github.com" or
+                      not u.path.casefold().startswith(("/" + SOURCE + "/releases/download/").casefold())):
+                      raise RuntimeError("Unexpected upstream asset download URL")
+                  out.append({"id": int(a["id"]), "original_name": name, "archive_name": safe,
+                              "size": size, "digest": a.get("digest"), "updated_at": a.get("updated_at"),
+                              "url": url, "content_type": a.get("content_type")})
+              if len(out) > 998:
+                  raise RuntimeError("Too many assets to add archive manifests safely")
+              return out
+          
+          def release_manifest(r, assets):
+              return {"upstream": SOURCE, "release_id": r["id"], "tag_name": r["tag_name"],
+                      "name": r.get("name"), "body": r.get("body"), "published_at": r["published_at"],
+                      "prerelease": bool(r.get("prerelease")), "target_commitish": r.get("target_commitish"),
+                      "assets": assets}
+          
+          def remaining():
+              return max(0, int(DEADLINE - time.monotonic()))
+          
+          def check_asset(remote, size, expected=None):
+              if remote.get("state") != "uploaded" or int(remote["size"]) != size:
+                  raise RuntimeError("Existing release asset has an unexpected state or size; no overwrite performed")
+              got = valid_digest(remote.get("digest"))
+              if expected and got and expected != got:
+                  raise RuntimeError("Existing release asset checksum mismatch; no overwrite performed")
+              return got or expected
+          
+          def get_remote_assets(release_id):
+              return {a["name"]: a for a in pages(f"repos/{DEST}/releases/{release_id}/assets", authenticated=True)}
+          
+          def upload(release_id, path, sha):
+              if remaining() < 15:
+                  raise TimeoutError("Distribution time budget exhausted")
+              url = f"https://uploads.github.com/repos/{DEST}/releases/{release_id}/assets?name=" + urllib.parse.quote(path.name, safe="")
+              # Do not follow upload redirects: token goes only to uploads.github.com.
+              result = subprocess.run(["curl", "--fail", "--silent", "--show-error",
+                                       "--connect-timeout", "15", "--max-time", str(min(remaining(), 150)),
+                                       "--proto", "=https", "--request", "POST",
+                                       "--header", "Authorization: Bearer " + TOKEN,
+                                       "--header", "Content-Type: application/octet-stream",
+                                       "--data-binary", "@" + str(path), url],
+                                       capture_output=True, check=False)
+              if result.returncode:
+                  # Do not log subprocess args because they include a token.
+                  raise RuntimeError(f"Release asset upload failed (curl exit {result.returncode})")
+              remote = json.loads(result.stdout)
+              if remote.get("name") != path.name:
+                  raise RuntimeError("GitHub normalized a release asset name unexpectedly")
+              check_asset(remote, path.stat().st_size, sha)
+              return remote
+          
+          def download(asset, path):
+              if remaining() < 15:
+                  raise TimeoutError("Distribution time budget exhausted")
+              # Only fetch from the validated public upstream GitHub URL; never attach the destination token.
+              result = subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
+                                       "--proto", "=https", "--proto-redir", "=https",
+                                       "--connect-timeout", "15", "--max-time", str(min(remaining(), 150)),
+                                       "--max-filesize", str(asset["size"]), "--output", str(path), asset["url"]],
+                                      check=False)
+              if result.returncode:
+                  raise RuntimeError(f"Upstream asset transfer failed (curl exit {result.returncode})")
+              if path.stat().st_size != asset["size"]:
+                  raise RuntimeError("Upstream asset length changed during transfer")
+              with path.open("rb") as f:
+                  sha = hashlib.file_digest(f, "sha256").hexdigest()
+              expected = valid_digest(asset["digest"])
+              if expected and expected != sha:
+                  raise RuntimeError("Upstream asset SHA-256 mismatch")
+              return sha
+          
+          def run():
+              source_releases = select_releases(pages(f"repos/{SOURCE}/releases"))
+              if not source_releases:
+                  print("No published upstream releases; distribution archive has nothing to copy.")
+                  return
+              destination_releases = {r["tag_name"]: r for r in pages(f"repos/{DEST}/releases", authenticated=True)}
+              transferred = 0
+              files = 0
+              completed = 0
+              deferred = False
+              with tempfile.TemporaryDirectory(prefix="distribution-archive-", dir=os.environ.get("RUNNER_TEMP")) as temp:
+                  root = pathlib.Path(temp)
+                  for r in source_releases:
+                      if remaining() < 30:
+                          deferred = True
+                          break
+                      embedded = r.get("assets")
+                      raw_assets = embedded if isinstance(embedded, list) and len(embedded) < 30 else pages(f"repos/{SOURCE}/releases/{int(r['id'])}/assets")
+                      assets = asset_names(raw_assets)
+                      manifest = release_manifest(r, assets)
+                      metadata = canonical(manifest)
+                      revision = digest_of(metadata)
+                      tag = f"distribution-{int(r['id'])}-{revision[:20]}"
+                      want = {a["archive_name"]: a for a in assets}
+                      expected_names = set(want) | {"archive-metadata.json", "archive-sha256.txt"}
+                      existing = destination_releases.get(tag)
+                      if existing and not existing.get("draft"):
+                          embedded_remote = existing.get("assets")
+                          actual = {a["name"]: a for a in embedded_remote} if isinstance(embedded_remote, list) and len(embedded_remote) < 30 else get_remote_assets(int(existing["id"]))
+                          if set(actual) != expected_names:
+                              raise RuntimeError("Published archive is incomplete or altered; no data replaced")
+                          for name, a in want.items():
+                              check_asset(actual[name], a["size"], valid_digest(a["digest"]))
+                          check_asset(actual["archive-metadata.json"], len(metadata), digest_of(metadata))
+                          check_asset(actual["archive-sha256.txt"], sum(64+2+len(n.encode())+1 for n in sorted(set(want)|{"archive-metadata.json"})))
+                          completed += 1
+                          print(f"Already archived: release {r['id']} ({len(assets)} assets)", flush=True)
+                          continue
+                      if not existing:
+                          existing = api(f"repos/{DEST}/releases", authenticated=True, method="POST",
+                                         payload={"tag_name": tag, "target_commitish": "main",
+                                                  "name": "Distribution archive: " + r["tag_name"],
+                                                  "body": f"Verbatim public release assets from {SOURCE}. Original release ID: {r['id']}. Archived metadata and SHA-256 checksums attached. No upstream code was executed.",
+                                                  "draft": True, "prerelease": bool(r.get("prerelease")),
+                                                  "make_latest": "false"})
+                      release_id = int(existing["id"])
+                      actual = get_remote_assets(release_id)
+                      if set(actual) - expected_names:
+                          raise RuntimeError("Unexpected assets in draft; no data removed")
+                      checksums = {}
+                      for a in assets:
+                          name = a["archive_name"]
+                          expected = valid_digest(a["digest"])
+                          if name in actual:
+                              sha = check_asset(actual[name], a["size"], expected)
+                              if not sha:
+                                  raise RuntimeError("Cannot verify resumed draft asset without a checksum; manual review required")
+                              checksums[name] = sha
+                              continue
+                          # Limit transfer work per day, and let the next run resume a partial draft.
+                          # Permit a single larger file below the GitHub 2 GiB per-file limit.
+                          if files >= MAX_ASSETS or (files > 0 and transferred + a["size"] > MAX_BYTES) or remaining() < 30:
+                              deferred = True
+                              break
+                          local = root / name
+                          sha = download(a, local)
+                          actual[name] = upload(release_id, local, sha)
+                          checksums[name] = sha
+                          local.unlink()
+                          files += 1
+                          transferred += a["size"]
+                      if deferred:
+                          print(f"Deferred remaining assets in draft {tag}; will resume on next scheduled run.", flush=True)
+                          break
+                      checksums["archive-metadata.json"] = digest_of(metadata)
+                      checksum_bytes = "".join(f"{sha}  {name}\n" for name, sha in sorted(checksums.items())).encode()
+                      for name, body in [("archive-metadata.json",metadata), ("archive-sha256.txt",checksum_bytes)]:
+                          if name in actual:
+                              check_asset(actual[name], len(body), digest_of(body))
+                          else:
+                              if remaining() < 15:
+                                  deferred = True
+                                  break
+                              path = root / name
+                              path.write_bytes(body)
+                              actual[name] = upload(release_id, path, digest_of(body))
+                              path.unlink()
+                      if deferred:
+                          print(f"Deferred manifests in draft {tag}; will resume.", flush=True)
+                          break
+                      actual = get_remote_assets(release_id)
+                      if set(actual) != expected_names:
+                          raise RuntimeError("Archive assets did not match manifest; left as draft")
+                      for name, a in want.items():
+                          check_asset(actual[name], a["size"], checksums[name])
+                      check_asset(actual["archive-metadata.json"], len(metadata), digest_of(metadata))
+                      check_asset(actual["archive-sha256.txt"], len(checksum_bytes), digest_of(checksum_bytes))
+                      published = api(f"repos/{DEST}/releases/{release_id}", authenticated=True, method="PATCH",
+                                      payload={"draft": False, "make_latest": "false"})
+                      if published.get("draft") or not published.get("published_at"):
+                          raise RuntimeError("Archive publication was not confirmed")
+                      completed += 1
+                      print(f"Published distribution archive {tag}: {len(assets)} assets", flush=True)
+              print(f"Distribution backup: {completed}/{len(source_releases)} selected releases verified; transferred {files} assets, {transferred} bytes; deferred={deferred}.", flush=True)
+              if deferred:
+                  print("::notice::Distribution backlog remains; the next daily run resumes drafts within the compute budget.")
+          
+          if __name__ == "__main__":
+              run()
+          PYTHON
