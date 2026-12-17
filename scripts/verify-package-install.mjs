@@ -62,6 +62,7 @@ export async function verifyPackageInstall({
       "install",
       "--global",
       "--ignore-scripts",
+      "--prefer-offline",
       "--omit=optional",
       "--no-audit",
       "--no-fund",

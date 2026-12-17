@@ -4,7 +4,11 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
-import { parseGitHubTimestamp, validateRepository } from "./github-api.mjs";
+import {
+  isGhRateLimitError,
+  parseGitHubTimestamp,
+  validateRepository,
+} from "./github-api.mjs";
 import { collectJobTimings } from "./job-timings.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -18,6 +22,7 @@ const WORKFLOWS = [
 const LOOKBACK_MS = 24 * 60 * 60 * 1_000;
 const MAX_RUNS_PER_WORKFLOW = 100;
 const TIME_BUDGET_MS = 240_000;
+const MAX_CONCURRENT_RUNS = 4;
 
 export async function collectJobTimingsBatch({
   repository,
@@ -60,6 +65,7 @@ export async function collectJobTimingsBatch({
   };
   const budgetExpired = () => now() - started >= TIME_BUDGET_MS;
 
+  let rateLimited = false;
   const selected = [];
   const attempts = new Set();
   for (const workflow of WORKFLOWS) {
@@ -141,18 +147,16 @@ export async function collectJobTimingsBatch({
         scope: `workflow:${workflow.name}`,
         message: errorMessage(cause),
       });
+      if (isGhRateLimitError(cause)) {
+        rateLimited = true;
+        break;
+      }
     }
   }
 
   selected.sort((left, right) => right.createdAtMs - left.createdAtMs);
   manifest.coverage.selectedRuns = selected.length;
-  for (const { run } of selected) {
-    if (budgetExpired()) {
-      manifest.truncation.push(
-        "Time budget reached before all selected runs were collected.",
-      );
-      break;
-    }
+  const collectRun = async (run) => {
     const runRecord = {
       ...run,
       status: "pending",
@@ -187,15 +191,33 @@ export async function collectJobTimingsBatch({
     } catch (cause) {
       runRecord.status = "error";
       runRecord.error = errorMessage(cause);
+      if (isGhRateLimitError(cause)) rateLimited = true;
+    }
+  };
+  let nextRun = 0;
+  await Promise.all(
+    Array.from(
+      { length: Math.min(MAX_CONCURRENT_RUNS, selected.length) },
+      async () => {
+        while (!rateLimited && nextRun < selected.length && !budgetExpired())
+          await collectRun(selected[nextRun++].run);
+      },
+    ),
+  );
+  for (const run of manifest.runs) {
+    if (run.status === "error")
       manifest.errors.push({
         scope: "run",
         runId: run.id,
         runAttempt: run.runAttempt,
-        message: runRecord.error,
+        message: run.error,
       });
-    }
   }
-  if (budgetExpired() && manifest.runs.length < manifest.coverage.selectedRuns)
+  if (rateLimited)
+    manifest.truncation.push(
+      "GitHub API rate limit reached while collecting timings.",
+    );
+  else if (nextRun < selected.length)
     manifest.truncation.push(
       "Time budget reached; selected runs remain unattempted.",
     );
