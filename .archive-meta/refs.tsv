@@ -1,6 +1,5 @@
 HEAD	refs/heads/main
 0108085e423c1ba280000cba7c1f59b4c6d8c84d	refs/heads/fix/issue-2053
-0272aa9ee46200f199b1fb9857e9b1bcc82b28b0	refs/heads/release-please--branches--main--components--rea-agents
 033886524012daced585e906a01304b77fce6b8a	refs/heads/fix/shard-exact-test-specifications
 0356f7677f57898c5291658d7d4995784533ba6d	refs/tags/rea-agents-3.2.1
 05996e0cfe01e322a81dd72ffeeafd501d77941c	refs/heads/refactor/completeness-enum-slice5
@@ -11,6 +10,7 @@ HEAD	refs/heads/main
 06f063a53893cb614fa01800fd239ee7c91ebb30	refs/heads/docs/bug-fix-skill-schema-summaries
 07cf8c2c855f041edbffa44f3f95aa70fd82344e	refs/heads/diag/ci-reconstruction-readiness-arm64
 08f01731d7a95bd12df57938a76172a0d988f028	refs/heads/codex/10830-automated-package-engines-20261115
+092fae54e1fa56f5b323587582ff4aabda507d3c	refs/heads/test/ci-apple-focused-selection-proof
 0978bacb9aff33d6c8e116de0cb7e571f7dd5b97	refs/heads/release-please--branches--release/7.1.0--components--rea-agents--release-notes
 0992cb3cebc429ff55d6e7b2726d93c45a763a2a	refs/heads/codex/installer-redesign
 0a0d31331eb1b184aa657147e6b332369c3798dd	refs/heads/fix/compare-unselected-scopes
@@ -52,6 +52,7 @@ HEAD	refs/heads/main
 1e0b39e7c0b269461539bf7592efede70a005b90	refs/heads/fix/electron-capture-isolation
 1e24fda2c5c234a526300ee45f9e1a89f571c078	refs/heads/perf/evidence-snapshot-scalar-comparison
 1ede7a08647b485cdffe9918fdae278830bedcb8	refs/heads/fix/dylib-lazy-load-commands
+1fb44fcc60a950e15c7a3cf0f4bdc5dcf821ccac	refs/heads/test/ci-windows-typecheck-cpu-profile
 1fe23a67224303eba892f00ceec033bc8151ecbd	refs/heads/review/first-contributor-3776
 210ead0aea4598fef660f0a8920493f8e08aec06	refs/heads/perf/retained-inventory-sorted-lookup
 217c84ea7bf025f4fe753d3e7bbeb42f80cf1d4d	refs/heads/fix/8545-bulk-append-overflow
@@ -64,13 +65,13 @@ HEAD	refs/heads/main
 25d62a0958c28667dc8b1203c25202befd5aebd9	refs/heads/investigate/3543-macos-cli-deadline
 2752596f8099bb02d562424aebaba96ff03651c2	refs/heads/test/hopper-launch-failure-fresh-process
 279cca0828f9c15bd79a880fe1fa7fe3bc84ff9f	refs/heads/experiment/atomic-re-tools-20261015
+27b0454f7576c38f96b88e98f9212363e81052f5	refs/heads/perf/ci-portable-report-slim
 27dc42d10249f0410904a75c0997842eb03b931c	refs/heads/release/6.7.0
 27dc42d10249f0410904a75c0997842eb03b931c	refs/tags/rea-agents-6.7.0
 2822d57e57fedf1262b041f5d4c4da30b79917a2	refs/heads/dependabot/github_actions/actions-minor-and-patch-321546ba53
 283292eddac84ea5d4a044d44bac42df96ac4a4d	refs/heads/feat/windows-window-capture-2183
 28541580d60897234bff864f5478d3a599b4b5ef	refs/heads/fix/artifact-reader-format-split
 2864514164fb5334d2aa9ccfc898e3eb882cd8fc	refs/heads/codex/n13-1416-integrate-10383
-28a7bbc03f5bf6a4e6c6597c1a142a998ad0245d	refs/heads/perf/ci-pack-windows-opencode-once
 28b1e5cadc604aa6ec18cfe4fb4e4791cebbda02	refs/heads/review/javascript-export-keys-1369
 29592cf4f009a6674ab6803e28eaa27913b0d3de	refs/heads/audit/pe-codeview-debug-fields
 29a0adf3da71f563454b5a37198a213100a67b27	refs/heads/perf/ghidra-start-at-open
@@ -79,6 +80,7 @@ HEAD	refs/heads/main
 2c4338db1fdb7773e05376301c558cff2a0b4b80	refs/tags/rea-agents-6.6.0
 2d8242bdf4f1dc08dc74ce43513f81dd1a1f4db8	refs/heads/fix/8428-navigation-refusal-alternatives
 2e636ac58ee2cc0598c2c388aa71b8ed78f38290	refs/heads/feat/signature-posture
+2eff0f574b6dfea1269bbe3a30169148cd2e8cc6	refs/heads/test/ci-title-runner-comparison
 2f1b2bf07d2ce7ccc73c385c46e98631de75fead	refs/heads/codex/shared-ci-ghidra-test-groups-20261013
 2f2110a8ba2e8ebef3b5559dbd38083d583fb311	refs/heads/cursor/grok-client-cherry-pick-0b56
 314c98f6ecb7055a4f804f8ab5a11b04322939e7	refs/heads/fix/3838-compact-any-value-items
@@ -102,6 +104,8 @@ HEAD	refs/heads/main
 3f08ac466fa13b70ba2e35c3e1214871c180f2b5	refs/heads/release-please--branches--release/7.2.0--components--rea-agents--release-notes
 3f361d820fd4a54e037bf60726e79217586ad431	refs/heads/fix/ci-registry-and-deadlines
 3ff6104a9424f4ae34f34cd7d9158ea1201e6df0	refs/heads/perf/compact-inventory-index-buckets
+4006c44477460dbd2c8839c8723a02bffee6706b	refs/heads/test/ci-intel-package-install-profile
+40dee8671fe23d7da714f45a8a988aa611145349	refs/heads/test/ci-installer-truncation-profile
 4110a4d7175f5a163a2d6c3cb63f839fcaeba0e4	refs/tags/rea-agents-0.3.0
 418db11e6d7a179bca5d9d45aae7465a7f07d19a	refs/heads/fix/3360-scoped-this-emitters
 430347f83a5eab08f5f92aeedb8dd9c9e3831504	refs/heads/fix/8545-desktop-member-counts-c7-01a1d00b
@@ -117,7 +121,6 @@ HEAD	refs/heads/main
 4aa27aaf2decaf3f2ad14f465affbb7890d89dea	refs/heads/dependabot/github_actions/actions/upload-artifact-7.0.2
 4b5a5cfe53e3fcf90ec6f196b41a3402d199f70b	refs/heads/test/scoped-catalog-refusal-message
 4bbebfa47526e67c05fbbbcdfe70982fcafeec3b	refs/heads/verify/7167-browser-connect-macos
-4c552f6070fa80aff053c34ff0b1f6c48c967581	refs/heads/main
 4cb2c8b1a94467ce45e8bda26e5a10d2b9b504a9	refs/heads/fix/cli-complete-pipe-4038
 4da214e9c696669f0dc4e247a6077e81c88f59a6	refs/heads/diag/ci-reverse-tools-quality-arm64
 4eaf0aae7312728baba0774859bf7fcc3316365e	refs/heads/feat/browser-scenario-dry-run
@@ -139,6 +142,7 @@ HEAD	refs/heads/main
 5bd5d5fb46580e3cdf748793c28119eaac6bf030	refs/heads/cursor/cloud-agent-node-787e
 5c3c6529dc370ee1a134ec6c8e85f053d13a297d	refs/tags/rea-release-attempt/81f9b692259d0b09fc4aa0a3b9840f10c2fdd414
 5d14db4af3191836de89502016e95345d786e804	refs/heads/fix/compact-schema-facts
+6124965199f2b53180ecf8aac415cdfb826000a1	refs/heads/docs/notes-host-requirements
 625265c3f5629f7a8093cf0c22220731f87f3d8c	refs/tags/rea-0.2.1
 626c7b422aeb49fc38e37c9141313d732f42f925	refs/heads/fix/8198-ui-action-handler-offset
 627c2682f1c09eecdfc2cd167ced3e8a9db0a024	refs/heads/fix/issue-2064
@@ -157,6 +161,7 @@ HEAD	refs/heads/main
 6c484b35b83820923a912f10f23dd472a7818e36	refs/heads/fix/pr-8089-conflicts
 6c5aa93140f406ded2baf8a11aaea4a2aa5b82d2	refs/heads/fix/issue-2050
 6ca98eaa8287a59a4001541dbbcd6b8869daacfb	refs/heads/archive/release-6.3.0-pr1381
+6cead1383ba1b306f9f0497e0f14ea8fb7f2038c	refs/heads/test/windows-x64-ghidra-formats
 6d5610fe5f856ea11f01e6222af83bce7e97a7ad	refs/heads/audit/ci-tests-20261019-round2
 6d5ea5b19e198916b3d0fa64bbeaabc83b999d05	refs/heads/morl/roadmap-investigation-docs
 6d874f8a7049c93efe7777072c97cded98df8e6d	refs/heads/codex/windows-runtime-creation-red-green-20261015
@@ -167,6 +172,7 @@ HEAD	refs/heads/main
 72a6d63b8763a8dcea1d7f3ed0c4e70fce9c0737	refs/tags/rea-agents-1.4.0
 72d5e72e6d7b7997c4ecb11972fc405be8ec67d2	refs/heads/codex/context-claim-mcp
 72d5e72e6d7b7997c4ecb11972fc405be8ec67d2	refs/heads/codex/context-claim-skill
+73386b436c780f330f0eb551546d94bc6e30c895	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 733c160d4f2548469e2dca01be09bf48b5ce7965	refs/heads/fix/member-mutation-selection-repeat
 737fe6a9c2352dab5293637db9557e16098e3fec	refs/heads/fix/3301-owned-uninstall-fixtures
 739cf68e1a4b063bc2d14aad6b34f31dd85e607c	refs/heads/fix/ghidra-effective-jvm-platform
@@ -197,6 +203,7 @@ HEAD	refs/heads/main
 806bd81b42b887f54f0664c1644c0a14a626bdef	refs/heads/codex/ci-required-cancellation-gate
 80abb5058d238fe3969cc6780f0e3d47dc7116a2	refs/heads/codex/evidence-view-recovery
 80cf45d1551faeee26e3999354c977681e2507bf	refs/heads/perf/gzip-tar-buffered-reads
+810b1634747376398ea67d9012365f8401dcd86a	refs/heads/test/ci-hopper-terminal-cleanup-profile
 8245dbcb7a750eca5a057dac24e60dd71384f17e	refs/heads/agent/unknown-commands-registry
 8247f7266601130d00e922d1fab536ffd2450e6d	refs/heads/fix/8559-native-ui-fixture-ownership
 82d06a63a474a3e383abdf7085c4bc65421184a6	refs/heads/verify-2136-portable-82d06a63a474
@@ -217,7 +224,6 @@ HEAD	refs/heads/main
 8c0e8aba3e677471e942fb87776540b07388e053	refs/heads/refactor/cli-contract-artifact-inspectors
 8c723269cba0bf9efbe50ffcec23e63766a2d476	refs/heads/fix/ib-object-limit-reasons
 8caa540000b0d3171f1df40eb104c158061f056d	refs/heads/fix/process-inspection-backoff-cancellation
-8dfa1d659dfd024d69fc618fcf5339ca07f5f4b2	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 8eb1be90c44eef7fe2e10580373e33888a098aef	refs/heads/cursor/erlang-beam-restack-4476
 8efa0fc68f6e95001b21b2fcdc86f546905dd821	refs/heads/perf/reuse-ordered-artifact-inventory-selection
 8f947c859c08605a3ab654cc269262ff7e0070bf	refs/heads/feat/dyld-shared-cache
@@ -238,6 +244,7 @@ HEAD	refs/heads/main
 99c2f9fb54b2abf5f3471058dc072e19be80315a	refs/heads/perf/member-mutation-lazy-origins
 9a3b4106b2ca12511d9baacf616845b16f6e0b52	refs/heads/codex/shared-ci-jadx-json-default-20261013
 9cb63fd1d13b1c7e8c538cf7ea95910e6991a370	refs/heads/fix/7167-browser-connect
+9cc33bab28ddf204e9dca695ce9d63278192ce3d	refs/heads/main
 9d22729b85017aca359af9f0706036c136b99249	refs/heads/fix/6926-pinvoke-platform-decorations-20261023
 9d4dce1263dacdeb1e6e1af43291065e704dc238	refs/heads/fix/javascript-export-keys-integration-1369
 9dbf177661192a38b8a9a022332ae70e55d7d114	refs/heads/perf/snapshot-dispatch-token-batches
@@ -246,6 +253,7 @@ HEAD	refs/heads/main
 9ec8267bee8b109ab376346f032992d01869eee4	refs/heads/feat/recover-javascript-multi-input
 9f3639f29ff8a35d0b862bfe81c27668d667c14f	refs/tags/rea-agents-1.2.0
 a13200b01db2f8fc56702b7ce9f756187e4abc8d	refs/heads/audit/3049-windows-proof-20261015
+a145f1c5aaf89a0d70c34bcc010bc18beef578e8	refs/heads/test/ci-apple-bundle-stage-profile
 a262e1c2208bab0f3a892f60759ce6e8b6e3b1c9	refs/heads/fix/call-resolution-full-read-cycles
 a26f21b28bfeef8e0e37e237b26af1d53bc0051d	refs/heads/dependabot/github_actions/actions-minor-and-patch-ca2a668e0a
 a2955d66074d588e877238f117700b9b68a03a3f	refs/heads/cleanup/replay-confinement
@@ -261,12 +269,13 @@ a64851f2592cd353600d54864b38524705341dd1	refs/tags/rea-agents-6.2.0
 a74b11e99a427a4ff52f2593139903e893978bd9	refs/heads/feat/artifact-integrity-policy
 a80ae39a0661a53ddd8c52ff39ccb1b14c4cfd5e	refs/heads/fix/tool-admission-parity
 a8adc2c6b104734a65a27c9ad796e568140fdf58	refs/heads/fix/setup-preserve-entry-fields
-a9775c914daff061a47fc2d87e218224c0f7090c	refs/heads/perf/rea-triage-inline-files-dec17
 aa18d61b62f3d4486f1d50247dc84fc9d915d1ea	refs/heads/perf/evidence-skip-escape-sizing-with-headroom
 ab3893d48e638323b6c277160850caf9d7a57cca	refs/heads/feat/browser-scenario-summary
 abd99a4ce7ce75c20df19245a4244e4fddd2e86a	refs/heads/fix/6116-javascript-application-fs-errors
 ad3d9956047bcd00baaf4e96455a76c7d9c7b90d	refs/heads/fix/js-return-member-provenance
+ad4b1e9c17616050ec3334734b9c3a1979d48127	refs/heads/test-apktool-cli-refusal-coverage
 ad8f674d221ff2bb27ed7560d2c06543f496bd3e	refs/heads/cursor/rebase-5600
+adda547415a32b1a338a52efb250f3f75ef0cbb7	refs/heads/release-please--branches--main--components--rea-agents
 ae34c21da30ca05fade01e728242b0b628fdc536	refs/heads/codex/n13-1416-fingerprint-fixture-ci-10381
 ae9aaee16b9c738d761d3938a3b34fdf37e581b5	refs/heads/release/6.1.0
 ae9aaee16b9c738d761d3938a3b34fdf37e581b5	refs/tags/rea-agents-6.1.0
@@ -279,6 +288,7 @@ b33236ec082ae3a59421232f9067c095283c3f6d	refs/heads/release/5.0.0
 b33236ec082ae3a59421232f9067c095283c3f6d	refs/tags/rea-agents-5.0.0
 b3bdabab694af1f9801eff7caf75001b92314a58	refs/heads/experiment/browser-codemode-tool-design-20261015
 b44865f1efcef775c9aa1dda7e4912816632ce68	refs/heads/diag/required-gate-runner-comparison-dec17
+b496846d7af76bc8a5521c279881f519d9f65418	refs/heads/test/ci-full-coverage-merge-profile
 b521e76125def1ce4b3a378bd47a5535300c866a	refs/tags/rea-0.2.0
 b5346fad06dbe9af2c716c017f9d329c7d21ddc1	refs/heads/perf/ci-skip-cancelled-title-routing
 b5a25fbdda19462ff8d80f4311808df6ea547910	refs/heads/codex/shared-ci-java-fixture-format-20261013
@@ -297,7 +307,6 @@ ba093e0777a1480d45e4391a65b54b4b7c8bd40f	refs/heads/codex/todo-scan-host-cache
 ba327c6f521b1e12a3ab3d6e971f57144739d970	refs/heads/codex/fix-10211-dns-response-status
 bad45b0002b6ddf8d3b99589f9cf6b755d5c9a32	refs/heads/diag/ci-health-open-heads-arm64
 bb29722b7d20367ceeef67dd7dd8dde2175ef07e	refs/heads/refactor/share-ci-failure-report-markdown
-bb94feb4b610b200969a684951a1c238d20f4e8b	refs/heads/perf/artifact-case-collision-groups
 bd62f5d0c522f46356e11b0f5d0a48aaf97eaf3d	refs/heads/fix/native-plist-descriptor-ownership
 beaf4040bc06cde788b0eb121d9be355b4c2b1ff	refs/heads/fix/fixed-budget-refusal-advice
 bf4cd9d684a81d4428ff7733edbdf146e5d8396c	refs/heads/refactor/exec-file-output-abort-of
@@ -339,6 +348,7 @@ e1ea2885357605be2cc44eca84c9a50e2d868378	refs/heads/fix/managed-typespec-member-
 e2259b5264b8e9ace751181e23439c991e950db7	refs/heads/fix/3406-hopper-doctor-fixture
 e29652a2dd4441c9dffab14a4654ca7beb50ef0c	refs/tags/rea-agents-1.3.0
 e389c5c399bd5fd35505eb5bb14596b92452db7f	refs/heads/fix/pcap-cleanup-stdout-newline-20261014
+e4086a91a4472d99f91abfedf15aa19d6910f7b6	refs/heads/test/termux-jadx-ownership
 e499a93f1e0d45ca4a2c12e9d412f209e96cdc19	refs/heads/codex/review-2049-27f1b367
 e4b2d3122355299b1c958a005bd675478dfb801d	refs/heads/fix/availability-prerequisite
 e564eac63161685f3e6dedc1be128d321b7ab71a	refs/tags/rea-agents-2.1.0
@@ -355,6 +365,7 @@ eb067e387867c122d4d4db1930cea980802c5270	refs/heads/verify-2136-portable-eb067e3
 eb35b085d5d14167b1a1e4ed3d6fad38b32b8634	refs/heads/codex/elf-export-visibility
 eb3867c379ca60629c7c1a1e14f68e68ca951a7c	refs/heads/chore/lint-staged-1763-20261205
 eb847b0916956128832f946e7094e43399289920	refs/heads/fix/control-walk-test-typecheck
+eda67af16b144f6468d6906f7ecec8f8839ff2c2	refs/heads/perf/artifact-case-collision-groups
 ee58671be4d4773c98548a7f6d8d33c8666fd578	refs/heads/fix/browser-verifier-ci-hang
 eee51b32c873aa649baa93ec577f296243601b3f	refs/heads/test/fingerprint-capacity-deadline
 f1e0e0861497db74c7cd00b81ce8289902cc139c	refs/heads/cursor/readme-discord-button-ef9f
@@ -370,6 +381,7 @@ f6dcd9b3f6ef224a7e1a5b6fa9b8d17f23f9ffe8	refs/heads/fix/javascript-worker-omissi
 f80d2c8fb939389a14f029068bfb31a8ecece08a	refs/heads/perf/collect-canonical-occurrence-groups
 f823486862c6cd0c947eef0f1730e34fc0a8b286	refs/heads/codex/address-open-issues-2026-07-20
 f92e7e1991e8841610f0415ed79b5c58c718e415	refs/heads/fix/docs-turkish-rust-link-20261013
+f9b70009df3c5144d82ae0f2015d5227655c79b8	refs/heads/test/ci-macos-npm-cache-profile
 fc208d325275a9b66ddc1ab1ebddfec2d6d40173	refs/heads/test/10366-desktop-child-readiness-c7-01a1d00b
 fc2ca71151818de5d06f460689bb564a21bddbfb	refs/heads/codex/kuna-1989
 fc64c1fc60bf81e83d4499024dbae9ee62812785	refs/heads/perf/evidence-unfiltered-record-page

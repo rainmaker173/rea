@@ -42,6 +42,9 @@ Ghidra's `native_api.parameter_list` says where `parameters` came from and
 whether the function takes variable arguments. `basis: "signature"` means a
 stored, non-default signature fixes those parameters; `basis: "recovered"`
 means the decompiler inferred them from uses and may have missed some.
+When a recovered list is empty, check how callers set up arguments before the
+call. For example, a stripped RV32 function can have an empty recovered list
+even when its caller loads three arguments into `a0`, `a1` and `a2`.
 `variadic: true` records a variadic prototype. With a signature basis, variable
 arguments follow the listed fixed parameters. With a recovered basis, fixed
 parameters may also be missing, so their count stays unknown. No storage is
@@ -283,8 +286,14 @@ under the current profile. Other providers may omit the classification
 evidence field.
 
 Call resolution reports direct, resolved indirect, ambiguous, unresolved and
-non-call outcomes from static call references. It does not establish runtime
-execution or classify Objective-C/Swift/vtable/closure mechanisms from names.
+non-call outcomes from static call references. A `direct` result describes
+the provider's classification of the transfer. To check the instruction
+itself, run `rea inspect-native-instruction` or MCP `inspect_native_instruction`
+at the same address. For a decoded instruction, compare `bytes` and `mnemonic`
+with the typed references and `flow.classification_evidence` when available.
+An `unavailable` result leaves the question open. Neither tool establishes
+runtime execution or identifies Objective-C, Swift, vtable or closure
+mechanisms from names.
 
 `batch_decompile` keeps each caller-selected symbol or address in `items[].address`.
 The separate `procedure` field reports the canonical entry and the provider's
