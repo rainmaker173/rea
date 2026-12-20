@@ -11,13 +11,15 @@ from pathlib import Path
 import re
 import shutil
 from string import Formatter
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from urllib.parse import quote, unquote, urlunsplit
 
+import html5lib
 import polib
 
 from website import ElementContext, HeadTitleParser, HTML_RAW_TEXT, HTML_TEXT_WITH_ENTITIES, SITE_ORIGIN, first_attributes
 from website_references import (
+    css_references, rewrite_stylesheet_urls,
     declaration_urls, local_reference, reference_attributes, refresh_target, rewrite_declaration_urls,
     split_reference, srcset_attribute, srcset_candidates, srcset_references,
 )
@@ -46,6 +48,7 @@ TABLE_ITEM_SCOPE_BOUNDARIES = frozenset(("html", "table", "template"))
 TABLE_CELLS = ("td", "th")
 TABLE_ROWS = ("tr",)
 TABLE_SECTIONS = ("tbody", "thead", "tfoot")
+RUBY_ANNOTATIONS = ("rb", "rtc", "rt", "rp")
 OPTGROUP_SCOPE_BOUNDARIES = frozenset((
     "applet", "caption", "datalist", "html", "marquee", "object", "select", "table", "td", "th", "template",
 ))
@@ -96,14 +99,23 @@ def languages(root):
         if any(edition != "README.md" for edition in editions):
             raise ValueError("Missing languages.json for the translated README editions")
         return [{"code": "en", "name": "English", "readme": "README.md", "dir": "ltr"}]
-    data = json.loads(path.read_text(encoding="utf-8"))
+
+    def unique_fields(pairs):
+        fields = {}
+        for key, value in pairs:
+            if key in fields:
+                raise ValueError(f"{path}: duplicate language field: {key}")
+            fields[key] = value
+        return fields
+
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     if not isinstance(data, list) or not data or not isinstance(data[0], dict) or data[0].get("code") != "en":
         raise ValueError("languages.json must start with English")
     codes, filenames = set(), set()
     for item in data:
         if not isinstance(item, dict) or set(item) != {"code", "name", "readme", "dir"}:
             raise ValueError("Each language needs code, name, readme and dir")
-        if not all(isinstance(value, str) and value for value in item.values()):
+        if not all(isinstance(value, str) and value.strip() for value in item.values()):
             raise ValueError("Language fields must be nonempty strings")
         if not is_language_code(item["code"]) or item["code"] in codes:
             raise ValueError(f"Invalid or duplicate language: {item['code']}")
@@ -295,6 +307,21 @@ class Document(HTMLParser):
                 self._close_implicit(self.stack[-1], position)
             return
 
+    def _close_implied_ruby_items(self, position, boundaries):
+        for index in range(len(self.stack) - 1, 0, -1):
+            open_node = self.stack[index]
+            if open_node.namespace != "html":
+                return
+            if open_node.tag in boundaries:
+                for child in self.stack[index + 1:]:
+                    if child.namespace != "html" or child.tag not in RUBY_ANNOTATIONS:
+                        raise ValueError(f"Unclosed HTML element: {child.tag}")
+                while len(self.stack) > index + 1:
+                    self._close_implicit(self.stack[-1], position)
+                return
+            if open_node.tag in ("ruby", "template"):
+                return
+
     def _start_implicit_head(self, position):
         """Represent an omitted HTML head start tag in the source-position tree."""
         parent = self.dom_stack[-1]
@@ -330,6 +357,10 @@ class Document(HTMLParser):
             self._close_implied_item(start, TABLE_ROWS, TABLE_ITEM_SCOPE_BOUNDARIES)
         if namespace == "html" and tag in TABLE_SECTIONS:
             self._close_implied_item(start, TABLE_SECTIONS, TABLE_ITEM_SCOPE_BOUNDARIES)
+        if namespace == "html" and tag in ("rb", "rtc"):
+            self._close_implied_ruby_items(start, ("ruby",))
+        if namespace == "html" and tag in ("rt", "rp"):
+            self._close_implied_ruby_items(start, ("ruby", "rtc"))
         if namespace == "html" and tag in ("option", "optgroup", "hr"):
             self._close_implied_item(start, ("option",), OPTION_SCOPE_BOUNDARIES)
         if namespace == "html" and tag in ("optgroup", "hr"):
@@ -403,6 +434,10 @@ class Document(HTMLParser):
             self._close_implied_item(self.position(), TABLE_ROWS, TABLE_ITEM_SCOPE_BOUNDARIES)
         if tag == "table":
             self._close_implied_item(self.position(), TABLE_SECTIONS, TABLE_ITEM_SCOPE_BOUNDARIES)
+        if tag == "rtc":
+            self._close_implied_ruby_items(self.position(), ("rtc",))
+        if tag == "ruby":
+            self._close_implied_ruby_items(self.position(), ("ruby",))
         if tag in ("dl", "div") and self.stack[-1].tag != tag:
             self._close_implied_definition_item(self.position(), parent_tag=tag)
         if tag in LIST_ITEM_PARENTS and (len(self.stack) < 2 or self.stack[-1].tag != tag):
@@ -583,6 +618,8 @@ def document_attribute_units(document, path):
             kind = (node.attrs.get("type") or "").lower()
             if kind in ("button", "reset") or (kind == "submit" and not node.attrs.get("name")):
                 names.add("value")
+        if node.namespace == "html" and node.tag == "th":
+            names.add("abbr")
         if node.namespace == "html" and node.tag in ("option", "optgroup", "track"):
             names.add("label")
         if node.tag == "meta":
@@ -609,7 +646,7 @@ def runtime_units(root):
         yield "suggestion", text, "scripts/website_i18n.py", ""
     site = root / "website/public"
     assets = site / "assets"
-    scripts = (path for path in assets.rglob("*") if path.suffix in {".js", ".mjs"} and path.is_file())
+    scripts = (path for path in assets.rglob("*") if path.suffix.lower() in {".js", ".mjs"} and path.is_file())
     for path in sorted(scripts):
         if path == assets / "i18n.js":
             continue
@@ -640,11 +677,22 @@ def read_runtime(root, page=None, *, units=None):
     return document_runtime(root, page, Document(page.read_text(encoding="utf-8")), units)
 
 
+RUNTIME_SCRIPT_TYPES = frozenset((
+    "", "module", "application/ecmascript", "application/javascript", "application/x-ecmascript",
+    "application/x-javascript", "text/ecmascript", "text/javascript", "text/javascript1.0",
+    "text/javascript1.1", "text/javascript1.2", "text/javascript1.3", "text/javascript1.4",
+    "text/javascript1.5", "text/jscript", "text/livescript", "text/x-ecmascript", "text/x-javascript",
+))
+
+
 def document_runtime(root, page, document, units):
     site = root / "website/public"
     paths = {}
     for node in document.nodes:
         if node.tag == "script" and not node.in_template and node.attrs.get("src"):
+            script_type = (node.attrs.get("type") or "").strip(" \t\n\r\f").lower()
+            if node.namespace == "html" and script_type not in RUNTIME_SCRIPT_TYPES:
+                continue
             try:
                 reference = split_reference(node.attrs["src"])
             except ValueError:
@@ -689,6 +737,10 @@ def figure_units(source, name, *, document=None):
             yield (context, text), node, slots
 
 
+def figure_files(site):
+    return sorted((site / "assets/figures").glob("*.[sS][vV][gG]"))
+
+
 def source_catalog(root):
     """Build a deterministic POT with source references and protected-placeholder notes."""
     site = root / "website/public"
@@ -721,7 +773,7 @@ def source_catalog(root):
         add("runtime", text, {}, reference, line)
     for text, note in SUGGESTION_NOTES.items():
         entries[("runtime", text)].comment = note
-    for path in sorted((site / "assets/figures").glob("*.svg")):
+    for path in figure_files(site):
         source = path.read_text(encoding="utf-8")
         for (context, text), node, slots in figure_units(source, path.name):
             add(context, text, slots, "website/public/assets/figures/" + path.name, node.line)
@@ -737,6 +789,73 @@ def unique_catalog_entries(catalog, path):
             raise ValueError(f"{path}: Duplicate message: {key!r}")
         seen.add(key)
         yield key, entry
+
+
+def publish_catalogs(directory, pending):
+    if not pending:
+        return
+    directory.mkdir(parents=True, exist_ok=True)
+    staging = Path(mkdtemp(dir=directory, prefix=".extract-"))
+    backups = staging / "previous"
+    discard_staging = True
+    primary_error = None
+    try:
+        staged = {}
+        for index, (path, content) in enumerate(pending.items()):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.is_symlink():
+                raise ValueError(f"Refusing to replace a catalog link: {path}")
+            previous = None
+            if path.exists():
+                if path.read_bytes() == content:
+                    continue
+                previous = backups / path.relative_to(directory)
+                previous.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, previous)
+            output = staging / str(index)
+            output.write_bytes(content)
+            if previous is not None:
+                shutil.copymode(previous, output)
+            staged[path] = output, previous
+
+        attempted = []
+        discard_staging = False
+        try:
+            for path, (output, previous) in staged.items():
+                attempted.append((path, output, previous))
+                output.replace(path)
+        except BaseException as error:
+            failures = []
+            for path, output, previous in reversed(attempted):
+                try:
+                    if output.exists():
+                        continue
+                    if previous is None:
+                        path.unlink(missing_ok=True)
+                    else:
+                        previous.replace(path)
+                except BaseException as failure:
+                    failures.append(f"{path}: {failure}")
+            if failures:
+                detail = ", ".join(failures)
+                raise OSError(
+                    f"{error}. Catalog rollback incomplete: {detail}. Recovery files: {staging} (backups: {backups})"
+                ) from error
+            discard_staging = True
+            raise
+        discard_staging = True
+    except BaseException as error:
+        primary_error = error
+        raise
+    finally:
+        if discard_staging:
+            try:
+                shutil.rmtree(staging)
+            except OSError as cleanup:
+                detail = f"Catalog cleanup failed at {staging}: {cleanup}"
+                if primary_error is None:
+                    raise OSError(f"Catalogs were published. {detail}") from cleanup
+                primary_error.add_note(detail)
 
 
 def extract_catalogs(root, check=False, *, inspect_catalog=None, inventory=None):
@@ -770,9 +889,7 @@ def extract_catalogs(root, check=False, *, inspect_catalog=None, inventory=None)
             catalog.metadata.update(template.metadata)
             catalog.metadata["Language"] = language["code"]
             pending[path] = str(catalog).encode("utf-8")
-    for path, content in pending.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
+    publish_catalogs(directory, pending)
     if check and changed:
         raise ValueError("Translation sources changed: " + ", ".join(str(path.relative_to(root)) for path in changed[:8]) + ". Run python3 scripts/website.py translations extract, then update the affected msgstr entries.")
     print(f"{'Checked' if check else 'Extracted'} {len(template)} source messages for {len(inventory) - 1} translation catalogs.")
@@ -928,13 +1045,17 @@ class LanguageDocument(Document):
             self.markers.append((marker, start))
 
 
+def is_language_picker(node):
+    return node.tag == "details" and "language-picker" in re.split(r"[ \t\r\n\f]+", node.attrs.get("class") or "")
+
+
 def replace_language_markup(source, root, relative, code, available, suggestions=None, *, head_content="", inventory=None):
     """Derive selectors and alternates from the same page-level completeness decision."""
     selector, alternates = language_markup(root, relative, code, available, suggestions, inventory=inventory)
     document = LanguageDocument(source)
     pickers = [
         node for node in document.nodes
-        if not node.in_template and node.tag == "details" and "language-picker" in re.split(r"[ \t\r\n\f]+", node.attrs.get("class") or "")
+        if not node.in_template and is_language_picker(node)
     ]
     if len(pickers) != 1:
         raise ValueError(f"{relative}: expected one language picker, found {len(pickers)}")
@@ -957,10 +1078,23 @@ def is_language_choice(node):
         return False
     parent = node.parent
     while parent:
-        if parent.tag == "details" and "language-picker" in (parent.attrs.get("class") or "").split():
+        if is_language_picker(parent):
             return True
         parent = parent.parent
     return False
+
+
+def embedded_stylesheet(node, source):
+    if node.tag != "style" or node.namespace not in ("html", "svg"):
+        return None
+    text = source[node.open_end:node.end_start]
+    if node.namespace == "html" or ("&" not in text and "<" not in text):
+        return text
+    fragment = html5lib.parseFragment(f"<svg><style>{text}</style></svg>")
+    style = fragment[0][0]
+    if any(isinstance(child.tag, str) for child in style):
+        return None
+    return (style.text or "") + "".join(child.tail or "" for child in style)
 
 
 def rewrite_edition_tags(root, source_path, source, language, *, metadata=None, available=(), figures=()):
@@ -1000,7 +1134,7 @@ def rewrite_edition_tags(root, source_path, source, language, *, metadata=None, 
                     replacements.append(attribute_edit(node, "content", content[:start] + value + content[end:]))
                 continue
             name, property_key = head_meta_keys(node.attrs)
-            if property_key == "og:url":
+            if property_key == "og:url" or name == "twitter:url":
                 replacements.append(attribute_edit(node, "content", canonical))
             elif metadata is not None:
                 if property_key == "og:title" or name == "twitter:title":
@@ -1033,6 +1167,14 @@ def rewrite_edition_tags(root, source_path, source, language, *, metadata=None, 
                     edits.append((start, end, value))
             if edits:
                 replacements.append(attribute_edit(node, srcset_key, apply_edits(srcset, edits)))
+        if (stylesheet := embedded_stylesheet(node, source)) is not None:
+            value = rewrite_stylesheet_urls(stylesheet, lambda reference: relative_reference(
+                reference, source_path, output_path, site, available, code, figures, resolved_site=resolved_site,
+            ))
+            if value != stylesheet:
+                if node.namespace == "svg":
+                    value = escape(value, quote=False)
+                replacements.append((node.open_end, node.end_start, value))
         if style := node.attrs.get("style"):
             value = rewrite_declaration_urls(style, lambda reference: relative_reference(
                 reference, source_path, output_path, site, available, code, figures, resolved_site=resolved_site,
@@ -1110,6 +1252,8 @@ def inspect_page_translation(root, path, template, *, runtime_labels=None, units
         references = [node.attrs.get(attribute) or "" for attribute in reference_attributes(node.tag)]
         references.extend(srcset_references(node.tag, node.attrs))
         references.extend(declaration_urls(node.attrs.get("style") or ""))
+        if (stylesheet := embedded_stylesheet(node, source)) is not None:
+            references.extend(css_references(stylesheet))
         refresh = refresh_target(node.tag, node.attrs)
         if refresh is not None:
             references.append(refresh[2])
@@ -1138,9 +1282,18 @@ def render_fallback(root, path, language, page_languages, messages, suggestions=
     notice = messages.get(("runtime", FALLBACK_NOTICE), FALLBACK_NOTICE)
     translated = ("runtime", FALLBACK_NOTICE) in messages
     notice_lang, notice_dir = (code, language["dir"]) if translated else ("en", "ltr")
+
+    def visible_main(node):
+        if node.tag != "main" or node.namespace != "html" or node.in_template:
+            return False
+        while node:
+            if "hidden" in node.attrs:
+                return False
+            node = node.parent
+        return True
+
     main = next((
-        node for node in Document(source).nodes
-        if node.tag == "main" and not node.in_template and "hidden" not in node.attrs
+        node for node in Document(source).nodes if visible_main(node)
     ), None)
     if main is None:
         raise ValueError(f"{relative}: expected a visible main for the translation notice")
@@ -1151,12 +1304,23 @@ def render_fallback(root, path, language, page_languages, messages, suggestions=
 def figure_resource_edits(document, path, site, code, figures):
     output = site / localized_figure_path(path.relative_to(site), code)
     for node in document.nodes:
-        if node.tag not in ("a", "image", "feimage", "use"):
+        has_href = node.tag in ("a", "image", "feimage", "use", "lineargradient", "radialgradient", "pattern",
+                                "textpath", "mpath")
+        style = node.attrs.get("style") if node.tag != "tspan" else None
+        if not has_href and not style:
             continue
         ancestor = node
         while ancestor and "xml:base" not in ancestor.attrs:
             ancestor = ancestor.parent
         if ancestor:
+            continue
+        if style:
+            updated = rewrite_declaration_urls(style, lambda value: relative_reference(
+                value, path, output, site, (), code, (),
+            ))
+            if updated != style:
+                yield attribute_edit(node, "style", updated)
+        if not has_href:
             continue
         for name in ("href", "xlink:href"):
             value = node.attrs.get(name)
@@ -1183,13 +1347,21 @@ def build_translations(root, destination, finalize=None):
     template = extract_catalogs(root, check=True, inspect_catalog=collect_messages, inventory=inventory)
     pages = reading_pages(site)
     editions = inventory[1:]
-    figure_paths = sorted((site / "assets/figures").glob("*.svg")) if editions else []
+    figure_paths = figure_files(site) if editions else []
+    checked_parents = set()
     for language in editions:
         code = language["code"]
         routes = [localized_path(path.relative_to(site), code) for path in pages]
         routes.extend(localized_figure_path(path.relative_to(site), code) for path in figure_paths)
         for route in routes:
-            if (site / route).exists():
+            for parent in reversed(route.parents):
+                if parent in checked_parents:
+                    continue
+                checked_parents.add(parent)
+                directory = site / parent
+                if not directory.is_dir() and (directory.exists() or directory.is_symlink()):
+                    raise ValueError(f"Translation directory blocked by website/public/{parent.as_posix()}")
+            if (site / route).exists() or (site / route).is_symlink():
                 raise ValueError(f"Translation would overwrite website/public/{route.as_posix()}")
     units = list(runtime_units(root))
     authored = {path: inspect_page_translation(root, path, template, units=units) for path in pages}
