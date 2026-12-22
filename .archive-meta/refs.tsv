@@ -40,7 +40,6 @@ HEAD	refs/heads/main
 17271186a3b55c2c4fe01fe52f26c106ab338090	refs/heads/cursor/cancellation-partial-observation-a5ac
 177f2d16c3f042f81c71e58780cb0f987dabb1fc	refs/heads/fix/8555-go-verifier-mcp-ownership
 1784ca940ae7803bab9c580ff049cd1db88c311c	refs/heads/chore/sync-release-5.0.0
-195c78736a99b0353d7d375eb1baadc27ea8dd55	refs/heads/main
 198aa6e4aa6999c797a2c9c286cffc01109aa116	refs/heads/feat/4057-verify-native-exports
 19b47a59f798d67e7ffcf244634f142b242c3e27	refs/heads/audit/v8-code-cache-header-reader
 19ed48fc3213e2800c625b7d7e679bac9e9b6a10	refs/heads/perf/evidence-defer-filter-flow-summary
@@ -88,16 +87,19 @@ HEAD	refs/heads/main
 2c4338db1fdb7773e05376301c558cff2a0b4b80	refs/tags/rea-agents-6.6.0
 2d8242bdf4f1dc08dc74ce43513f81dd1a1f4db8	refs/heads/fix/8428-navigation-refusal-alternatives
 2e636ac58ee2cc0598c2c388aa71b8ed78f38290	refs/heads/feat/signature-posture
+2e8cccd639f32d151ca66312c8672fbc2b7d1e87	refs/heads/dependabot/pip/website/markdown-it-py-4.4.0
 2eff0f574b6dfea1269bbe3a30169148cd2e8cc6	refs/heads/test/ci-title-runner-comparison
 2f1b2bf07d2ce7ccc73c385c46e98631de75fead	refs/heads/codex/shared-ci-ghidra-test-groups-20261013
 2f2110a8ba2e8ebef3b5559dbd38083d583fb311	refs/heads/cursor/grok-client-cherry-pick-0b56
 2fc8ae7acd52b5f13f6856380373d76ce12eac69	refs/heads/fix/binary-ninja-gui-arm64-32
+3059ef11684669dbd283a2e16c4cc357392ccced	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 314c98f6ecb7055a4f804f8ab5a11b04322939e7	refs/heads/fix/3838-compact-any-value-items
 320e17e6026a22a3e413ab1d613cb5273899ad54	refs/heads/fix/demangle-swift-omitted-record
 330d37ad2fef88d31039149e2d6c6b3c31b5202c	refs/heads/codex/exp-1685-win-mcp-startup
 33ea37c03ca596580cefdb70c52667241216a5b2	refs/heads/codex/issue-foundations
 344b9b6dff9e65e9ba7e68067373ed5d24159c1c	refs/tags/rea-agents-3.1.0
 34b6c73b83324db8739606e6d276ea4463dc28f0	refs/heads/fix/kuna-caller-cleanup-ownership
+350fc34a215483a51977059f35efbd6744fbf216	refs/heads/main
 360fc5195edb705f0ea67297588a44497cf97d30	refs/heads/codex/review-fixes-pr-2457
 3634675c3599f7e2349a509ab45eb828b19d4b40	refs/heads/fix/binary-ninja-headless-discovery
 36678ab6d0b28ba59161316adfd1ff01ea0c6de5	refs/heads/fix/binary-ninja-gui-restore-selection
@@ -131,6 +133,7 @@ HEAD	refs/heads/main
 4467e846b16984b9d5708fb5f2048acf2bab9fed	refs/heads/fix/main-format-baseline-20261013
 446a1e579920014d13f655164cf15430d2f190d7	refs/tags/rea-agents-1.5.0
 44f69e655c1a3f50bd469d0f006069a104f5ad98	refs/heads/docs/normalized-terminal-geometry-1450
+4629c00058ed2014a57bd9b1d7052ba1bc9d821e	refs/heads/release-please--branches--main--components--rea-agents
 46ed32b5cd5dcff29d054015dc0978e34afda8ae	refs/heads/test/binary-ninja-headless-cli-evidence
 48a3656b24ab3ef9cb5e39a8776e9a08942e8760	refs/heads/fix/build-computer-teardown-release
 4a7a123cb0984023e66827a1d2245958f49b567d	refs/heads/perf/evidence-streamline-complete-record-pages
@@ -173,7 +176,6 @@ HEAD	refs/heads/main
 65f2f9a22bc892f61d2b00f9a4611124f57d4bff	refs/heads/experiment/atomic-codemode-20261016
 66a302b973c5193338c12b954dc732a75ffcef55	refs/heads/perf/reuse-ntfs-correlation-slots
 677a52c20a724f61f37a31f6b315fbfb5c0a762a	refs/heads/fix/binary-ninja-headless-symbol-search
-6828de860224426b420b084a8d090b5642b896a7	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 6876d0d24945523368cb5bb82e026e411e27e24a	refs/heads/codex/parser-fortythird-boundaries
 6896563df0cdc08db78412489d46d172bb9a0f98	refs/tags/rea-agents-6.10.0
 6a4560fe23e38e0a82e170472af67a46eaa7731e	refs/heads/fix/frida-detached-session-recovery
@@ -286,7 +288,6 @@ HEAD	refs/heads/main
 a13200b01db2f8fc56702b7ce9f756187e4abc8d	refs/heads/audit/3049-windows-proof-20261015
 a145f1c5aaf89a0d70c34bcc010bc18beef578e8	refs/heads/test/ci-apple-bundle-stage-profile
 a262e1c2208bab0f3a892f60759ce6e8b6e3b1c9	refs/heads/fix/call-resolution-full-read-cycles
-a26f21b28bfeef8e0e37e237b26af1d53bc0051d	refs/heads/dependabot/github_actions/actions-minor-and-patch-ca2a668e0a
 a2955d66074d588e877238f117700b9b68a03a3f	refs/heads/cleanup/replay-confinement
 a2b9a95d470d59061d71a57efaa54ad1f904f983	refs/heads/codex/evidence-view-guidance
 a35fa82b71aa2f0790ac9428b2d79780a77261d7	refs/heads/fix/tool-effects-negative-wording-1904-20261012
@@ -345,6 +346,7 @@ beaf4040bc06cde788b0eb121d9be355b4c2b1ff	refs/heads/fix/fixed-budget-refusal-adv
 bf4cd9d684a81d4428ff7733edbdf146e5d8396c	refs/heads/refactor/exec-file-output-abort-of
 c00e8b3d4f67ed73f4f5357d103f80d22c92978f	refs/heads/fix/extract-artifact-destination-first
 c048b853f8cc5a942c449923c962db7be1c4dc2d	refs/heads/docs/beginner-friendly-guides
+c05236756b258a59a148f775d750c05f8b3e0c25	refs/heads/dependabot/github_actions/actions-minor-and-patch-60da1eb3a5
 c06444ad67309c41733271dd3bd468c22650a6f8	refs/heads/fix/javascript-self-referential-bundler-edges
 c0b5e4d24421ac1eac502dff5ef03877b9cae45e	refs/heads/ci/diagnose-macos-nib-fixture
 c0cc77766ec8dcc4bbf6445760a7133d6fe901ea	refs/heads/test/release-preflight-reusable-jobs
@@ -361,6 +363,7 @@ c7183b654df3b05b1f438001eb443845f7c3199d	refs/heads/fix/pe-certificates
 c7418dac16aed13b9fc7a26c4223edd52fcc58b4	refs/heads/perf/iso9660-recording-dates
 c76e981dcdcdd8e6c146c3ec044361c3471efc1e	refs/heads/fix/dmg-integrity-retry-advice
 c865e20a0bd3fe1fe3c7e56aea7c04fa8d28db08	refs/heads/refactor/website-i18n-prep
+c8aae3e8d496832165fb217cdebed94d1f9ae4c3	refs/heads/dependabot/npm_and_yarn/npm-minor-and-patch-b4e9079aec
 c9320992c51566921f9e7ec2531148a193a6cd57	refs/heads/codex/fold-pr-2230-contribution
 c932b90b7c0fd64c7f334ceb6ef1ff4b1bc9aeea	refs/heads/fix/ci-static-task-context-inputs-22186
 ca8a0e1795149124b637b28bc543949a9b394b4a	refs/heads/fix/binary-ninja-headless-identity
@@ -368,6 +371,8 @@ ca8cb4b8c62a3bf8bb668aa1439ba315a3b103de	refs/heads/audit/decoded-png-pixel-equa
 cba26666a2935e76b92434631a31ce46c8a53fca	refs/tags/rea-agents-0.5.0
 cc339e5246eda00fbf24ea7f38251dd3117f6774	refs/heads/cursor/fix-cli-schema-omission-10a8
 cc7821d4fa5dd1c6c4423dcf727cf4a1f36b0324	refs/heads/perf/defer-artifact-fat-slice-state
+cc9ec2c54234ff155668a809e0554ca4a8d39077	refs/heads/dependabot/pip/website/pyyaml-6.0.5
+ceb2ccfc70df108c03f4198df5a7902bcccbc330	refs/heads/fix/ghidra-java-probe-timeout
 cf978256cb822246a7bf0b22f2306cf724b77591	refs/heads/fix/binary-ninja-headless-import-callers
 d1f5b3eac9d2f5895aac96b428d0b196d77af6e0	refs/heads/codex/ghidra-readonly-recovery
 d21c19c15da187dbc51dce39fab229d65f57c40e	refs/heads/fix/advertised-allof-patterns
@@ -409,10 +414,11 @@ eb847b0916956128832f946e7094e43399289920	refs/heads/fix/control-walk-test-typech
 eda67af16b144f6468d6906f7ecec8f8839ff2c2	refs/heads/perf/artifact-case-collision-groups
 ee58671be4d4773c98548a7f6d8d33c8666fd578	refs/heads/fix/browser-verifier-ci-hang
 eee51b32c873aa649baa93ec577f296243601b3f	refs/heads/test/fingerprint-capacity-deadline
-f0c3a1d24194f1ad90ecc0f2aaf2e60669aad67b	refs/heads/release-please--branches--main--components--rea-agents
+ef750245a6a92522a5902011b397ea4757e19017	refs/heads/dependabot/npm_and_yarn/tsrs-7.1.0-rc.4
 f1e0e0861497db74c7cd00b81ce8289902cc139c	refs/heads/cursor/readme-discord-button-ef9f
 f207ad5f88dda7c758c8a85db4db30e373ecb4d9	refs/heads/perf/assemble-single-inventory-page
 f2cffbdfdcac24755c38e71b923b8d7a43fb3c98	refs/heads/codex/verify-3407
+f2f11ee14d2039e450aeae21b89bf3673c08cccf	refs/heads/dependabot/npm_and_yarn/shiki-4.6.1
 f3781a932ee1d347dd5d2878ea06e921f0f43949	refs/heads/fix/3164-compiler-input-ownership
 f4b4cc4a7baff3e48b9e5732c90ff3c00e06262a	refs/heads/fix/js-ipc-listener-dedup
 f5b01ef7561ed3c6a7a74dcee615222751f3f9df	refs/heads/perf/static-network-mutation-index

@@ -1216,6 +1216,11 @@ and provider identities:
   default to 0 and 16,384, and `coverage` measures that body. An offset inside a
   surrogate pair is refused, and a limit ending inside one stops before it. An
   unavailable or error item has no text and is refused with a pointer to `items`.
+  If the page metadata and the minimum text page exceed the byte allowance, the
+  view returns a batch summary with guidance to read or export the parent Evidence.
+  The summary can omit provider details and leave the artifact path empty.
+  It keeps the artifact digest. Read the parent Evidence for the omitted values.
+  The derived Evidence keeps the requested view in `parameters.view`.
 
 Page `coverage` counts the selection only: exhausting it establishes nothing
 about functions outside the batch. Evidence `limitations` aggregate every item's
@@ -2509,7 +2514,10 @@ named from its own CPU identity, qualified by its FAT offset when that name
 repeats. When REA cannot parse the FAT table, lipo's rows are inventoried and a
 count disagreement makes coverage `unknown`. A malformed FAT table still fails.
 lipo places each slice at the first offset its declared alignment allows, so
-only that gap is padding. Bytes after the last slice, or before a slice beyond
+only that gap is padding. Padding is read: nonzero padding bytes keep
+coverage `unknown` with a limitation naming their count and first offset,
+and padding past the `artifact_limits.expanded_bytes` scan budget is
+reported unchecked. Bytes after the last slice, or before a slice beyond
 its padding, keep coverage `unknown`, and a limitation states how many there
 are and where the first one starts. If slice decoding is unsupported, the reader
 keeps the FAT table extent it already measured. If the table extent is unknown,
@@ -2875,6 +2883,11 @@ subset of the catalog's tool-family ids (the `tools.families` entries in the
 product catalog) restricts the registration to those families. A selection
 outside the published family ids fails server startup with the complete id
 list; the setting is read at startup, so restart the server to apply changes.
+
+When a selection excludes families, the `initialize` instructions name the
+selected families and link to [workflow scopes](#choosing-families-for-common-workflows).
+Use that mapping to identify missing families even when guidance tools are
+outside the scope. A family filter says nothing about provider availability.
 
 Out-of-scope tools stay registered but disabled: `tools/list` omits their
 names and schemas entirely, and a direct call fails with the SDK's
