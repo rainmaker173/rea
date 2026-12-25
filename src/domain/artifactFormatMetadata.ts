@@ -127,6 +127,9 @@ import {
   swfBinaryDataMetadataSchema,
   swfMetadataSchema,
   swfScriptMetadataSchema,
+  swfSoundMetadataSchema,
+  swfImageMetadataSchema,
+  swfShapeMetadataSchema,
 } from "./formatMetadata/swfMetadata.js";
 import {
   mqlProgramEntryMetadataSchema,
@@ -206,6 +209,9 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   fitImageMetadataSchema,
   swfMetadataSchema,
   swfScriptMetadataSchema,
+  swfSoundMetadataSchema,
+  swfImageMetadataSchema,
+  swfShapeMetadataSchema,
   swfBinaryDataMetadataSchema,
   image4EntryMetadataSchema,
   image4MetadataSchema,
@@ -285,7 +291,7 @@ const declarationsByKind: {
   "godot-pck":
     "Its fields come from the pack's own bytes, which content comparison covers.",
   "godot-pck-entry":
-    "index and declared_offset are layout; flags and md5_status repeat occurrence facts; source_path spells Godot's lookup path in a version-dependent way. docs/godot-pck.md gives the evidence.",
+    "index and declared_offset are layout; md5_status and the encryption flag repeat occurrence facts; the delta flag says how to read the stored bytes, which content comparison covers; source_path spells Godot's lookup path in a version-dependent way. docs/godot-pck.md gives the evidence.",
   unityfs:
     "Its fields come from the bundle's own bytes, which content comparison covers.",
   "unityfs-entry": declaredFields("source_path", "flags"),
@@ -568,6 +574,24 @@ const declarationsByKind: {
     }),
   },
   "swf-binary-data": declaredFields("symbol_names"),
+  "swf-image": {
+    ...declaredFields("tag_code", "character_id"),
+    unreadable: ({ character_id }) =>
+      character_id === null ? ["character_id"] : [],
+  },
+  "swf-shape": {
+    ...declaredFields("tag_code", "character_id"),
+    unreadable: ({ character_id }) =>
+      character_id === null ? ["character_id"] : [],
+  },
+  "swf-sound": declaredFields(
+    "sound_format",
+    "rate_code",
+    "sample_bits",
+    "channels",
+    "sample_count",
+    "seek_samples",
+  ),
   fit: "Its fields come from the FIT's own bytes, which content comparison covers.",
   mcuboot:
     "Its header and TLV facts come from the image's own bytes, which content comparison covers.",
