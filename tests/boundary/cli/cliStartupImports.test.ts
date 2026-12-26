@@ -26,6 +26,18 @@ const BUNDLED_BROWSER_COMPOSITION = {
   ...BROWSER_COMPOSITION,
   bundledSource: true,
 };
+const BUNDLED_WORKFLOWS = [
+  {
+    name: "one-shot-operation-catalog",
+    path: "/dist/application/oneShotOperationInput.js",
+    bundledSource: true,
+  },
+  {
+    name: "composed-workflow-evidence",
+    path: "/dist/application/WorkflowEvidence.js",
+    bundledSource: true,
+  },
+] as const;
 const DEFERRED_IMPORTS = [
   {
     name: "inspect-byte-entropy",
@@ -391,39 +403,19 @@ describe("CLI startup imports", () => {
 
   it("detects marked modules by source inside bundled chunks", async () => {
     const directory = "dist/cli-runtime";
-    const names = (await readdir(directory)).filter((name) =>
-      name.endsWith(".js"),
-    );
-    const chunks = await Promise.all(
-      names.map(async (name) => {
-        const path = join(directory, name);
-        return { path, source: await readFile(path, "utf8") };
-      }),
-    );
-    const controls = [
-      {
-        name: "composed-workflow-evidence",
-        path: "/dist/application/WorkflowEvidence.js",
-        symbol: /export \{[^}]*\bcreateWorkflowEvidence\b/u,
-        bundledSource: true,
-      },
-      {
-        name: "one-shot-operation-catalog",
-        path: "/dist/application/oneShotOperationInput.js",
-        symbol: /export \{[^}]*\badmitOneShotOperation\b/u,
-        bundledSource: true,
-      },
-      {
-        ...BUNDLED_BROWSER_COMPOSITION,
-        symbol: /export \{[^}]*\bcreateBrowserObservationProvider\b/u,
-      },
-    ];
-    const entries = controls.map(({ symbol }) => {
-      const chunk = chunks.find(({ source }) => symbol.test(source));
-      if (chunk === undefined)
-        throw new Error("Missing bundled control export");
-      return "./" + chunk.path.replaceAll("\\", "/");
-    });
+    const controls = [...BUNDLED_WORKFLOWS, BUNDLED_BROWSER_COMPOSITION];
+    const missing = new Set(controls.map(({ path }) => path.slice(1)));
+    const entries: string[] = [];
+    for (const name of await readdir(directory)) {
+      if (!name.endsWith(".js")) continue;
+      const source = await readFile(join(directory, name), "utf8");
+      const count = missing.size;
+      for (const path of missing)
+        if (source.includes(`// ${path}\n`)) missing.delete(path);
+      if (missing.size < count) entries.push(`./${directory}/${name}`);
+      if (missing.size === 0) break;
+    }
+    expect([...missing]).toEqual([]);
     const imports = await resolvedPackages(
       evaluate(
         entries
@@ -457,19 +449,56 @@ describe("CLI startup imports", () => {
           path: "/dist/contracts/toolContracts.js",
           bundledSource: true,
         },
-        {
-          name: "one-shot-operation-catalog",
-          path: "/dist/application/oneShotOperationInput.js",
-          bundledSource: true,
-        },
-        {
-          name: "composed-workflow-evidence",
-          path: "/dist/application/WorkflowEvidence.js",
-          bundledSource: true,
-        },
+        ...BUNDLED_WORKFLOWS,
       ],
     );
     expect(imports).toEqual(new Set(["artifact-session"]));
+  });
+
+  it("refuses closed, cancelled and unavailable IDA calls without loading input contracts", async () => {
+    const resolved = await resolvedPackages(
+      evaluate(`
+      import assert from "node:assert/strict";
+      import { IdaSessionClient } from "./dist/ida/IdaSessionClient.js";
+      const client = new IdaSessionClient({ protocol: "native", mode: "attached" }, {}, { close: async () => {} });
+      const refusal = async (operation, signal) => (await client.execute(operation, {}, { signal })).error?._tag;
+      assert.equal(await refusal("list_documents", AbortSignal.abort()), "AnalysisCancelledError");
+      assert.equal(await refusal("read_bytes"), "AnalysisCapabilityUnavailableError");
+      assert.equal(await refusal("resolve_containing_procedure"), "AnalysisCapabilityUnavailableError");
+      assert.equal((await client.close()).ok, true);
+      assert.equal(await refusal("list_documents"), "AnalysisProtocolError");
+    `),
+      [
+        ...DEFERRED_IMPORTS,
+        { name: "ida-input", path: "/dist/ida/IdaInput.js" },
+      ],
+    );
+    expect(resolved).not.toContain("ida-input");
+    expect(resolved).not.toContain("tool-contracts");
+  });
+
+  it("checks one-shot input and a missing target without loading the full catalog", async () => {
+    const target = join(
+      await createTestTempDirectory("rea-startup-target-"),
+      "missing.exe",
+    );
+    const resolved = await resolvedPackages(
+      evaluate(`
+        import assert from "node:assert/strict";
+        import { createDirectAnalysis } from "./dist/composition/directAnalysis.js";
+        const analysis = createDirectAnalysis({});
+        const inspect = input => analysis.runDirectAnalysis(
+          ${JSON.stringify(target)}, "inspect_native_load_image", input, { providerId: "ghidra" },
+        );
+        const invalid = await inspect({ detail: "summary" });
+        assert.equal(invalid.error?._tag, "AnalysisInputError");
+        const missing = await inspect({});
+        assert.equal(missing.error?._tag, "BinaryTargetError");
+      `),
+    );
+    expect(resolved).toContain("direct-analysis");
+    expect(resolved).toContain("binary-composition");
+    expect(resolved).not.toContain("tool-contracts");
   });
 
   it("loads native provider composition when a provider operation is called", async () => {
