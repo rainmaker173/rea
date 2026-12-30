@@ -31,6 +31,7 @@ HEAD	refs/heads/main
 10f45cb84d2e9d8120ad4c95ac53b0de1ad9e133	refs/heads/chore/refresh-website-contributors
 11b97608309429ce7e3909922babae48c0ae4e30	refs/heads/codex/mcp-context-guidance
 11d295eeab4e18ddf1421e6d262118142f15d792	refs/heads/fix/main-maintenance-ci-20261010
+1284e95dc931f32120b9be6d883236a09079be95	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 12d2bc3cb2f7f518e11fad47cbe5f22694df8163	refs/heads/cursor/rebase-5699
 13cc7a752b97da3d57518ab767960bb6912d23f1	refs/heads/fix/kuna-doctor-dangling-cache
 140eb6082566d680636400ab1064196752b82983	refs/heads/test/ci-intel-package-install-profile
@@ -233,8 +234,10 @@ HEAD	refs/heads/main
 8245dbcb7a750eca5a057dac24e60dd71384f17e	refs/heads/agent/unknown-commands-registry
 8247f7266601130d00e922d1fab536ffd2450e6d	refs/heads/fix/8559-native-ui-fixture-ownership
 82d06a63a474a3e383abdf7085c4bc65421184a6	refs/heads/verify-2136-portable-82d06a63a474
+83bfe1adbead6b0f6b1fe09c9c626c395e7fcc67	refs/heads/chore/sync-7.2.0-metadata
 83ed1cbd2a6748f1f65ed884739edf5df404b968	refs/heads/test/suite-owned-deadlines
 8465514782441d5faad34e95cd078d3a16bec861	refs/heads/fix/dependency-security-gates-6708
+8489e062257a22cafaf1562fa4f36a77f5086d7b	refs/heads/release-please--branches--main--components--rea-agents
 8490dc4362dbbf3c95acb1829080a1dbbf014e33	refs/heads/cursor/pe-certificate-review-bf32
 84aaeed9ed366264838aaaf3b872bf1ce643d66d	refs/heads/dependabot/github_actions/actions-minor-and-patch-60da1eb3a5
 84f66cc672f4bf7725e21bd3b5c73c2c5c4b35d0	refs/heads/fix/8284-zero-argument-parameter-bindings
@@ -255,7 +258,6 @@ HEAD	refs/heads/main
 8cbf630841ca0e6a179d79980ee5efe958d5144a	refs/heads/fix/binary-ninja-headless-main-sync
 8e6b2a83ee180ab0c5cae7e4da1ab2e84a300077	refs/heads/ci/portable-file-hashing-benchmark
 8eb1be90c44eef7fe2e10580373e33888a098aef	refs/heads/cursor/erlang-beam-restack-4476
-8f31740d7c68a8dfc82bbcd713913891a2597307	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 8f947c859c08605a3ab654cc269262ff7e0070bf	refs/heads/feat/dyld-shared-cache
 8fea6ce9cdf2fdbe0fe60b175e797855be6e5d09	refs/heads/release-please--branches--main--components--rea
 90ba7b03da55d33e9addce4bcc1c5be17a601ff2	refs/tags/rea-agents-1.6.0
@@ -300,7 +302,6 @@ a64851f2592cd353600d54864b38524705341dd1	refs/tags/rea-agents-6.2.0
 a74b11e99a427a4ff52f2593139903e893978bd9	refs/heads/feat/artifact-integrity-policy
 a80ae39a0661a53ddd8c52ff39ccb1b14c4cfd5e	refs/heads/fix/tool-admission-parity
 a8adc2c6b104734a65a27c9ad796e568140fdf58	refs/heads/fix/setup-preserve-entry-fields
-aa17c485d27dc9e34f7fc346993b7acb12dba12f	refs/heads/release-please--branches--main--components--rea-agents
 aa18d61b62f3d4486f1d50247dc84fc9d915d1ea	refs/heads/perf/evidence-skip-escape-sizing-with-headroom
 ab3893d48e638323b6c277160850caf9d7a57cca	refs/heads/feat/browser-scenario-summary
 abd99a4ce7ce75c20df19245a4244e4fddd2e86a	refs/heads/fix/6116-javascript-application-fs-errors
@@ -314,7 +315,6 @@ aef82abba7931f16be46c558f6fc9d96b22fe88d	refs/heads/feat/mcp-identity-metadata
 aefdf512cd24a34c5a51600298301d05818232b3	refs/tags/rea-agents-2.0.0
 b13ed802955be032508c24d990374d3c848951c5	refs/heads/fix/ci-escape-timing
 b1b4d385cffa4d454545d8a490d8c61db8f1f084	refs/heads/test/binary-ninja-gui-verifier-acceptance
-b2381520c337e43439c2075febe5120f7a82b2b0	refs/heads/main
 b2de671a9351a10bea5f888c8722da149478330e	refs/heads/fix/rea-owned-mcp-startup-probe
 b323fd2f01f610baffd3311c44843c8d7bca3c15	refs/heads/feat/adb-owned-commands
 b32f659551eca00e6e992f98d846fc487708888c	refs/heads/fix/advertise-unsettable-request-headers
@@ -344,6 +344,7 @@ ba327c6f521b1e12a3ab3d6e971f57144739d970	refs/heads/codex/fix-10211-dns-response
 bad45b0002b6ddf8d3b99589f9cf6b755d5c9a32	refs/heads/diag/ci-health-open-heads-arm64
 bb1332a68f926752a20ef4d6c97189264c58b96d	refs/heads/perf/binary-ninja-headless-linked-evidence
 bb29722b7d20367ceeef67dd7dd8dde2175ef07e	refs/heads/refactor/share-ci-failure-report-markdown
+bd5ef3df4f7dd58da8f9c43c2ad2cc35d881b2b0	refs/heads/main
 bd62f5d0c522f46356e11b0f5d0a48aaf97eaf3d	refs/heads/fix/native-plist-descriptor-ownership
 beaf4040bc06cde788b0eb121d9be355b4c2b1ff	refs/heads/fix/fixed-budget-refusal-advice
 bf4cd9d684a81d4428ff7733edbdf146e5d8396c	refs/heads/refactor/exec-file-output-abort-of
