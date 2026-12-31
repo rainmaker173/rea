@@ -31,7 +31,6 @@ HEAD	refs/heads/main
 10f45cb84d2e9d8120ad4c95ac53b0de1ad9e133	refs/heads/chore/refresh-website-contributors
 11b97608309429ce7e3909922babae48c0ae4e30	refs/heads/codex/mcp-context-guidance
 11d295eeab4e18ddf1421e6d262118142f15d792	refs/heads/fix/main-maintenance-ci-20261010
-1284e95dc931f32120b9be6d883236a09079be95	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 12d2bc3cb2f7f518e11fad47cbe5f22694df8163	refs/heads/cursor/rebase-5699
 13cc7a752b97da3d57518ab767960bb6912d23f1	refs/heads/fix/kuna-doctor-dangling-cache
 140eb6082566d680636400ab1064196752b82983	refs/heads/test/ci-intel-package-install-profile
@@ -41,6 +40,7 @@ HEAD	refs/heads/main
 15f44d640d4910051016851f194d4161a1e3a01c	refs/heads/investigate/2190-windows-package-phases
 160d821ac9a0310afcb8d1fc427862dd6508add5	refs/tags/rea-agents-6.8.0
 161377a5059c7850a725a8ac330b80ee5bc844af	refs/tags/rea-agents-2.4.0
+169e84dd765f3dba1fa49eb4c8259325234f8923	refs/heads/release-please--branches--main--components--rea-agents
 16f092104ef8d361359a9cb53857e45e92be9b2b	refs/heads/agent/javascript-vite-rollup-esbuild-adapters
 17271186a3b55c2c4fe01fe52f26c106ab338090	refs/heads/cursor/cancellation-partial-observation-a5ac
 177f2d16c3f042f81c71e58780cb0f987dabb1fc	refs/heads/fix/8555-go-verifier-mcp-ownership
@@ -95,6 +95,7 @@ HEAD	refs/heads/main
 2c4338db1fdb7773e05376301c558cff2a0b4b80	refs/tags/rea-agents-6.6.0
 2d8242bdf4f1dc08dc74ce43513f81dd1a1f4db8	refs/heads/fix/8428-navigation-refusal-alternatives
 2e636ac58ee2cc0598c2c388aa71b8ed78f38290	refs/heads/feat/signature-posture
+2e89b05fb36194e7c63c1cbce7599e1b8c1dd3d7	refs/heads/release-please--branches--main--components--rea-agents--release-notes
 2eff0f574b6dfea1269bbe3a30169148cd2e8cc6	refs/heads/test/ci-title-runner-comparison
 2f1b2bf07d2ce7ccc73c385c46e98631de75fead	refs/heads/codex/shared-ci-ghidra-test-groups-20261013
 2f2110a8ba2e8ebef3b5559dbd38083d583fb311	refs/heads/cursor/grok-client-cherry-pick-0b56
@@ -237,7 +238,6 @@ HEAD	refs/heads/main
 83bfe1adbead6b0f6b1fe09c9c626c395e7fcc67	refs/heads/chore/sync-7.2.0-metadata
 83ed1cbd2a6748f1f65ed884739edf5df404b968	refs/heads/test/suite-owned-deadlines
 8465514782441d5faad34e95cd078d3a16bec861	refs/heads/fix/dependency-security-gates-6708
-8489e062257a22cafaf1562fa4f36a77f5086d7b	refs/heads/release-please--branches--main--components--rea-agents
 8490dc4362dbbf3c95acb1829080a1dbbf014e33	refs/heads/cursor/pe-certificate-review-bf32
 84aaeed9ed366264838aaaf3b872bf1ce643d66d	refs/heads/dependabot/github_actions/actions-minor-and-patch-60da1eb3a5
 84f66cc672f4bf7725e21bd3b5c73c2c5c4b35d0	refs/heads/fix/8284-zero-argument-parameter-bindings
@@ -328,6 +328,7 @@ b5346fad06dbe9af2c716c017f9d329c7d21ddc1	refs/heads/perf/ci-skip-cancelled-title
 b5a25fbdda19462ff8d80f4311808df6ea547910	refs/heads/codex/shared-ci-java-fixture-format-20261013
 b5b8f8f3aa2b3126c36fd43af2a20fabfedfd20e	refs/heads/test/agent-first-contact
 b5f9874cfe4b26f1a6102095d1f7e914868ef7f2	refs/heads/codex/retry-provenance-base
+b6d2e50d912088e00bcbbd0713e2e998eccc45fd	refs/heads/test/artifact-family-overlaps
 b6d8bb65d313ad73ab5567b68b5e56e56ac557f3	refs/heads/docs/readme-responsible-use
 b7539467a69e2abb6c1e8b34c012b9d37ff3b6fe	refs/tags/rea-agents-3.2.0
 b7c2646dcfd4e4b75d709be3b7d2a5ec70172130	refs/heads/fix/kuna-version-probe-output-drain
@@ -344,7 +345,6 @@ ba327c6f521b1e12a3ab3d6e971f57144739d970	refs/heads/codex/fix-10211-dns-response
 bad45b0002b6ddf8d3b99589f9cf6b755d5c9a32	refs/heads/diag/ci-health-open-heads-arm64
 bb1332a68f926752a20ef4d6c97189264c58b96d	refs/heads/perf/binary-ninja-headless-linked-evidence
 bb29722b7d20367ceeef67dd7dd8dde2175ef07e	refs/heads/refactor/share-ci-failure-report-markdown
-bd5ef3df4f7dd58da8f9c43c2ad2cc35d881b2b0	refs/heads/main
 bd62f5d0c522f46356e11b0f5d0a48aaf97eaf3d	refs/heads/fix/native-plist-descriptor-ownership
 beaf4040bc06cde788b0eb121d9be355b4c2b1ff	refs/heads/fix/fixed-budget-refusal-advice
 bf4cd9d684a81d4428ff7733edbdf146e5d8396c	refs/heads/refactor/exec-file-output-abort-of
@@ -415,6 +415,7 @@ eb35b085d5d14167b1a1e4ed3d6fad38b32b8634	refs/heads/codex/elf-export-visibility
 eb3867c379ca60629c7c1a1e14f68e68ca951a7c	refs/heads/chore/lint-staged-1763-20261205
 eb847b0916956128832f946e7094e43399289920	refs/heads/fix/control-walk-test-typecheck
 ebfad230179c30a3c586824d2c02ec01b4faa7a4	refs/heads/test/darwin-reader-retirement
+ec47190da03da0f7022cb23c2f8bcf3c95c120a9	refs/heads/main
 ee58671be4d4773c98548a7f6d8d33c8666fd578	refs/heads/fix/browser-verifier-ci-hang
 eee51b32c873aa649baa93ec577f296243601b3f	refs/heads/test/fingerprint-capacity-deadline
 ef750245a6a92522a5902011b397ea4757e19017	refs/heads/dependabot/npm_and_yarn/tsrs-7.1.0-rc.4
